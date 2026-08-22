@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "HevyClone"
+rootProject.name = "RepVault"
 include(":app")

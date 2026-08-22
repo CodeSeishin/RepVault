@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.shadowhokageforge.hevyclone"
+    namespace = "com.shadowhokageforge.repvault"
     compileSdk {
         version = release(37) {
             minorApiLevel = 0
@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.shadowhokageforge.hevyclone"
+        applicationId = "com.shadowhokageforge.repvault"
         minSdk = 27
         targetSdk = 37
         versionCode = 1
