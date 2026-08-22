@@ -103,13 +103,15 @@ private fun RoutineCard(data: RoutineCardData, onEdit: () -> Unit, onStart: () -
         Column(modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(text = data.name, style = RepVaultTheme.typography.routineTitle, color = colors.textPrimary, modifier = Modifier.weight(1f))
-                com.shadowhokageforge.repvault.ui.components.TextAction(text = "Edit", onClick = onEdit)
                 Box {
                     OverflowTriggerButton(onClick = { menuExpanded = true })
                     ExerciseOverflowMenu(
                         expanded = menuExpanded,
                         onDismiss = { menuExpanded = false },
-                        actions = listOf(MenuAction("Delete routine", destructive = true, onClick = onDelete)),
+                        actions = listOf(
+                            MenuAction("Edit routine", onClick = onEdit),
+                            MenuAction("Delete routine", destructive = true, onClick = onDelete),
+                        ),
                     )
                 }
             }

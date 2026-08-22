@@ -136,6 +136,41 @@ fun NameInputField(
     }
 }
 
+/** Multi-line variant of [NoteInputField] - used for the Finish Workout description (issue #6). */
+@Composable
+fun DescriptionInputField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "Add a description…",
+) {
+    val colors = RepVaultTheme.colors
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.inputSurface)
+            .border(BorderStroke(1.dp, colors.borderSubtle), shape)
+            .padding(horizontal = 11.dp, vertical = 9.dp),
+    ) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            minLines = 3,
+            textStyle = RepVaultTheme.typography.body.copy(color = colors.textValue),
+            cursorBrush = SolidColor(colors.accent),
+            modifier = Modifier.fillMaxWidth(),
+            decorationBox = { inner ->
+                if (value.isEmpty()) {
+                    Text(text = placeholder, style = RepVaultTheme.typography.body, color = colors.textVeryDim)
+                }
+                inner()
+            },
+        )
+    }
+}
+
 @Composable
 fun NoteInputField(
     value: String,

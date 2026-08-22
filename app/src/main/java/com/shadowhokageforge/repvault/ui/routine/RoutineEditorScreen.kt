@@ -16,13 +16,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shadowhokageforge.repvault.di.appViewModel
 import com.shadowhokageforge.repvault.domain.model.PickerTarget
-import com.shadowhokageforge.repvault.domain.model.supportsRepRange
 import com.shadowhokageforge.repvault.ui.components.DestructiveOutlineButton
 import com.shadowhokageforge.repvault.ui.components.ExerciseSetTable
 import com.shadowhokageforge.repvault.ui.components.MenuAction
 import com.shadowhokageforge.repvault.ui.components.NameInputField
 import com.shadowhokageforge.repvault.ui.components.PrimaryButton
-import com.shadowhokageforge.repvault.ui.components.RepRangeInputs
 import com.shadowhokageforge.repvault.ui.components.SecondaryTopBar
 import com.shadowhokageforge.repvault.ui.components.SetTableMode
 import com.shadowhokageforge.repvault.ui.components.WorkoutExerciseCard
@@ -55,8 +53,8 @@ fun RoutineEditorRoute(
         onCycleStatus = viewModel::cycleStatus,
         onCycleRest = viewModel::cycleRest,
         onToggleRepRange = viewModel::toggleRepRange,
-        onSetRepRangeMin = viewModel::setRepRangeMin,
-        onSetRepRangeMax = viewModel::setRepRangeMax,
+        onSetRepRangeMin = viewModel::setSetRepRangeMin,
+        onSetRepRangeMax = viewModel::setSetRepRangeMax,
         onSetNote = viewModel::setNote,
     )
 }
@@ -78,8 +76,8 @@ fun RoutineEditorScreen(
     onCycleStatus: (Int, Int) -> Unit,
     onCycleRest: (Int) -> Unit,
     onToggleRepRange: (Int) -> Unit,
-    onSetRepRangeMin: (Int, String) -> Unit,
-    onSetRepRangeMax: (Int, String) -> Unit,
+    onSetRepRangeMin: (Int, Int, String) -> Unit,
+    onSetRepRangeMax: (Int, Int, String) -> Unit,
     onSetNote: (Int, String) -> Unit,
 ) {
     val colors = RepVaultTheme.colors
@@ -114,23 +112,11 @@ fun RoutineEditorScreen(
                     note = exercise.note,
                     onNoteChange = { onSetNote(index, it) },
                     onAddSet = { onAddSet(index) },
-                    extraContent = if (exercise.repRangeEnabled && exercise.type.supportsRepRange()) {
-                        {
-                            RepRangeInputs(
-                                min = exercise.repRangeMin,
-                                max = exercise.repRangeMax,
-                                onMinChange = { onSetRepRangeMin(index, it) },
-                                onMaxChange = { onSetRepRangeMax(index, it) },
-                            )
-                        }
-                    } else null,
                     setTable = {
                         ExerciseSetTable(
                             type = exercise.type,
                             unit = state.unit,
                             repRangeEnabled = exercise.repRangeEnabled,
-                            repRangeMin = exercise.repRangeMin,
-                            repRangeMax = exercise.repRangeMax,
                             sets = exercise.sets,
                             mode = SetTableMode.EDITOR,
                             showRpe = false,
@@ -138,6 +124,10 @@ fun RoutineEditorScreen(
                             onCycleStatus = { setIndex -> onCycleStatus(index, setIndex) },
                             onFieldChange = { setIndex, a, b, rpe -> onFieldChange(index, setIndex, a, b, rpe) },
                             onRemoveSet = { setIndex -> onRemoveSet(index, setIndex) },
+                            onSetRepRange = { setIndex, min, max ->
+                                min?.let { onSetRepRangeMin(index, setIndex, it) }
+                                max?.let { onSetRepRangeMax(index, setIndex, it) }
+                            },
                         )
                     },
                 )

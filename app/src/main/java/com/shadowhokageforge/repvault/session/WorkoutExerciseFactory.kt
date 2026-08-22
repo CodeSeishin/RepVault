@@ -19,9 +19,20 @@ fun mkWorkoutExercise(exercise: Exercise, restSeconds: Int = DEFAULT_REST_SECOND
         sets = List(3) { WorkoutSet() },
     )
 
-/** Materializes a routine's saved template (rest/note/rep-range) with 3 fresh empty sets. */
-fun mkWorkoutExercise(exercise: Exercise, config: RoutineExerciseConfig): WorkoutExercise =
-    WorkoutExercise(
+/**
+ * Materializes a routine's saved template (rest/note/rep-range) with fresh sets. When rep range
+ * is enabled and the routine saved a per-set range template, one set is created per template
+ * entry, each pre-loaded with its own range (issue #1); otherwise falls back to 3 empty sets.
+ */
+fun mkWorkoutExercise(exercise: Exercise, config: RoutineExerciseConfig): WorkoutExercise {
+    val sets = if (config.repRangeEnabled && config.repRangeMins.isNotEmpty()) {
+        config.repRangeMins.indices.map { i ->
+            WorkoutSet(repRangeMin = config.repRangeMins[i], repRangeMax = config.repRangeMaxs.getOrElse(i) { "" })
+        }
+    } else {
+        List(3) { WorkoutSet() }
+    }
+    return WorkoutExercise(
         key = IdGenerator.newItemKey(),
         exerciseId = exercise.id,
         name = exercise.name,
@@ -30,7 +41,6 @@ fun mkWorkoutExercise(exercise: Exercise, config: RoutineExerciseConfig): Workou
         note = config.note,
         restSeconds = config.restSeconds,
         repRangeEnabled = config.repRangeEnabled,
-        repRangeMin = config.repRangeMin,
-        repRangeMax = config.repRangeMax,
-        sets = List(3) { WorkoutSet() },
+        sets = sets,
     )
+}

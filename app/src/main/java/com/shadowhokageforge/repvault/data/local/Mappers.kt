@@ -19,6 +19,9 @@ private fun joinMuscles(muscles: List<MuscleGroup>): String = muscles.joinToStri
 private fun splitMuscles(value: String): List<MuscleGroup> =
     if (value.isBlank()) emptyList() else value.split(",").map { MuscleGroup.valueOf(it) }
 
+private fun joinCsv(values: List<String>): String = values.joinToString(",")
+private fun splitCsv(value: String): List<String> = if (value.isEmpty()) emptyList() else value.split(",")
+
 fun ExerciseEntity.toDomain(): Exercise = Exercise(
     id = id,
     name = name,
@@ -51,8 +54,8 @@ fun WorkoutRoutine.toExerciseEntities(): List<RoutineExerciseEntity> =
             restSeconds = item.restSeconds,
             note = item.note,
             repRangeEnabled = item.repRangeEnabled,
-            repRangeMin = item.repRangeMin,
-            repRangeMax = item.repRangeMax,
+            repRangeMinsCsv = joinCsv(item.repRangeMins),
+            repRangeMaxsCsv = joinCsv(item.repRangeMaxs),
         )
     }
 
@@ -61,8 +64,8 @@ fun RoutineExerciseEntity.toDomain(): RoutineExerciseConfig = RoutineExerciseCon
     restSeconds = restSeconds,
     note = note,
     repRangeEnabled = repRangeEnabled,
-    repRangeMin = repRangeMin,
-    repRangeMax = repRangeMax,
+    repRangeMins = splitCsv(repRangeMinsCsv),
+    repRangeMaxs = splitCsv(repRangeMaxsCsv),
 )
 
 fun RoutineEntity.toDomain(items: List<RoutineExerciseConfig>): WorkoutRoutine =
@@ -75,6 +78,8 @@ fun WorkoutSetEntity.toDomain(): WorkoutSet = WorkoutSet(
     rpe = rpe,
     completed = completed,
     personalRecord = personalRecord,
+    repRangeMin = repRangeMin,
+    repRangeMax = repRangeMax,
 )
 
 fun WorkoutSet.toEntity(workoutExerciseKey: String, position: Int): WorkoutSetEntity = WorkoutSetEntity(
@@ -86,6 +91,8 @@ fun WorkoutSet.toEntity(workoutExerciseKey: String, position: Int): WorkoutSetEn
     completed = completed,
     personalRecord = personalRecord,
     position = position,
+    repRangeMin = repRangeMin,
+    repRangeMax = repRangeMax,
 )
 
 fun WorkoutExerciseEntity.toDomain(sets: List<WorkoutSet>): WorkoutExercise = WorkoutExercise(
@@ -97,8 +104,6 @@ fun WorkoutExerciseEntity.toDomain(sets: List<WorkoutSet>): WorkoutExercise = Wo
     note = note,
     restSeconds = restSeconds,
     repRangeEnabled = repRangeEnabled,
-    repRangeMin = repRangeMin,
-    repRangeMax = repRangeMax,
     sets = sets,
 )
 
@@ -113,8 +118,6 @@ fun WorkoutExercise.toEntity(workoutId: String, position: Int): WorkoutExerciseE
     restSeconds = restSeconds,
     repRangeEnabled = repRangeEnabled,
     position = position,
-    repRangeMin = repRangeMin,
-    repRangeMax = repRangeMax,
 )
 
 fun WorkoutEntity.toDomain(exercises: List<WorkoutExercise>): CompletedWorkout = CompletedWorkout(

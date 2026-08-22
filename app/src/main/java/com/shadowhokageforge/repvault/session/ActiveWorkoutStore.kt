@@ -126,18 +126,24 @@ class ActiveWorkoutStore(
     fun setNote(index: Int, note: String) = mutateExercise(index) { it.copy(note = note) }
 
     /** [PRODUCT OVERRIDE] Discard returns to Workout, not History - plan §1 override #2. */
-    fun finish(priorMaxWeightKgByExerciseId: Map<Long, Double>): CompletedWorkout? {
+    fun finish(priorMaxWeightKgByExerciseId: Map<Long, Double>, title: String, description: String): CompletedWorkout? {
         val snapshot = _session.value ?: return null
         val flagged = PersonalRecordDetector.flagPersonalRecords(snapshot.exercises, priorMaxWeightKgByExerciseId)
         val completed = CompletedWorkout(
             id = snapshot.sessionId,
-            title = snapshot.title,
+            title = title.trim().ifBlank { snapshot.title },
             startedAtEpochMillis = snapshot.startedAtEpochMillis,
             durationSeconds = _elapsedSeconds.value,
             exercises = flagged,
+            description = description.trim(),
         )
         clear()
         return completed
+    }
+
+    /** Drops unchecked sets across every exercise, then any exercise left with none (issue #7). */
+    fun clearIncompleteSets() = mutate { list ->
+        list.map { ex -> ex.copy(sets = ex.sets.filter { it.completed }) }.filter { it.sets.isNotEmpty() }
     }
 
     fun discard() = clear()

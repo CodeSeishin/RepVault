@@ -19,6 +19,9 @@ data class EditWorkout(val workoutId: String)
 data object ActiveWorkout
 
 @Serializable
+data object FinishWorkout
+
+@Serializable
 data class ExercisePicker(val target: PickerTarget, val replaceIndex: Int = -1)
 
 @Serializable

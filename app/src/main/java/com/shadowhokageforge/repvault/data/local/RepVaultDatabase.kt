@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
         WorkoutSetEntity::class,
         ActiveSessionEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class RepVaultDatabase : RoomDatabase() {
@@ -73,19 +73,8 @@ abstract class RepVaultDatabase : RoomDatabase() {
             SeedData.routines.forEach { routine ->
                 routineDao.insertRoutineExercises(routine.toExerciseEntities())
             }
-
-            val workoutDao = database.workoutDao()
-            SeedData.historyWorkouts.forEach { workout ->
-                workoutDao.insertWorkout(workout.toEntity())
-                workoutDao.insertWorkoutExercises(
-                    workout.exercises.mapIndexed { index, we -> we.toEntity(workout.id, index) }
-                )
-                workout.exercises.forEach { we ->
-                    workoutDao.insertWorkoutSets(
-                        we.sets.mapIndexed { index, s -> s.toEntity(we.key, index) }
-                    )
-                }
-            }
+            // A fresh install starts with an empty workout history - only the exercise
+            // library and starter routines are pre-loaded (issue #3).
         }
     }
 }

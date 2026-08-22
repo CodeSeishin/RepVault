@@ -52,7 +52,12 @@ class RoutineDraftStore {
     fun moveUp(index: Int) = mutate { swap(it, index, index - 1) }
     fun moveDown(index: Int) = mutate { swap(it, index, index + 1) }
 
-    fun addSet(index: Int) = mutateExercise(index) { it.copy(sets = it.sets + WorkoutSet()) }
+    /** New sets inherit the exercise's rep range from set 1 so the row isn't blank (issue #1). */
+    fun addSet(index: Int) = mutateExercise(index) { ex ->
+        val template = if (ex.repRangeEnabled) ex.sets.firstOrNull() else null
+        val newSet = WorkoutSet(repRangeMin = template?.repRangeMin ?: "", repRangeMax = template?.repRangeMax ?: "")
+        ex.copy(sets = ex.sets + newSet)
+    }
     fun removeSet(index: Int, setIndex: Int) = mutateExercise(index) { ex ->
         ex.copy(sets = ex.sets.filterIndexed { i, _ -> i != setIndex })
     }
@@ -67,10 +72,21 @@ class RoutineDraftStore {
         ex.copy(restSeconds = REST_TIMER_OPTIONS[(i + 1).mod(REST_TIMER_OPTIONS.size)])
     }
 
-    /** Rep-range toggle exists only in the Routine Editor in the prototype (plan §13.3). */
-    fun toggleRepRange(index: Int) = mutateExercise(index) { it.copy(repRangeEnabled = !it.repRangeEnabled) }
-    fun setRepRangeMin(index: Int, value: String) = mutateExercise(index) { it.copy(repRangeMin = value) }
-    fun setRepRangeMax(index: Int, value: String) = mutateExercise(index) { it.copy(repRangeMax = value) }
+    /** Rep-range toggle exists only in the Routine Editor in the prototype (plan §13.3). Turning
+     * it on pre-populates every set with set 1's current range so the list isn't blank (issue #1). */
+    fun toggleRepRange(index: Int) = mutateExercise(index) { ex ->
+        val turningOn = !ex.repRangeEnabled
+        val first = ex.sets.firstOrNull()
+        val sets = if (turningOn && first != null) {
+            ex.sets.map { it.copy(repRangeMin = first.repRangeMin, repRangeMax = first.repRangeMax) }
+        } else {
+            ex.sets
+        }
+        ex.copy(repRangeEnabled = turningOn, sets = sets)
+    }
+
+    fun setSetRepRangeMin(index: Int, setIndex: Int, value: String) = mutateSet(index, setIndex) { it.copy(repRangeMin = value) }
+    fun setSetRepRangeMax(index: Int, setIndex: Int, value: String) = mutateSet(index, setIndex) { it.copy(repRangeMax = value) }
 
     fun setNote(index: Int, note: String) = mutateExercise(index) { it.copy(note = note) }
 

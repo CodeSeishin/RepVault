@@ -33,8 +33,9 @@ data class RoutineExerciseEntity(
     val restSeconds: Int = 90,
     val note: String = "",
     val repRangeEnabled: Boolean = false,
-    val repRangeMin: String = "",
-    val repRangeMax: String = "",
+    /** Comma-joined, one entry per templated set (issue #1). */
+    val repRangeMinsCsv: String = "",
+    val repRangeMaxsCsv: String = "",
 )
 
 @Entity(tableName = "workouts")
@@ -61,8 +62,6 @@ data class WorkoutExerciseEntity(
     val restSeconds: Int,
     val repRangeEnabled: Boolean,
     val position: Int,
-    val repRangeMin: String = "",
-    val repRangeMax: String = "",
 )
 
 @Entity(tableName = "workout_sets")
@@ -76,6 +75,8 @@ data class WorkoutSetEntity(
     val completed: Boolean,
     val personalRecord: Boolean,
     val position: Int,
+    val repRangeMin: String = "",
+    val repRangeMax: String = "",
 )
 
 @Entity(tableName = "active_session")

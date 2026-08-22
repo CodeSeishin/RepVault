@@ -61,13 +61,16 @@ fun ExerciseSetTable(
     onFieldChange: (Int, String?, String?, String?) -> Unit,
     onRemoveSet: ((Int) -> Unit)? = null,
     onToggleDone: ((Int) -> Unit)? = null,
+    /** Per-set target range editor, EDITOR mode only (issue #1 - each set has its own range). */
+    onSetRepRange: ((Int, String?, String?) -> Unit)? = null,
     modifier: Modifier = Modifier,
-    repRangeMin: String = "",
-    repRangeMax: String = "",
+    /** Most recent prior performance of this exercise, aligned by set index - shown as a
+     * greyed-out placeholder in ACTIVE mode until the athlete types their own value (issue #2). */
+    previousSets: List<WorkoutSet>? = null,
     showRpe: Boolean = true,
 ) {
     val colors = RepVaultTheme.colors
-    val schema = type.fieldSchema(unit, repRangeEnabled, repRangeMin, repRangeMax)
+    val schema = type.fieldSchema(unit, repRangeEnabled = false)
     val lastColumnWidth = if (mode == SetTableMode.EDITOR) 30.dp else 32.dp
     val columnGap = if (mode == SetTableMode.EDITOR) 7.dp else 6.dp
     val canToggleRepRange = mode == SetTableMode.EDITOR && onToggleRepRange != null && type.supportsRepRange()
@@ -98,9 +101,20 @@ fun ExerciseSetTable(
             Box(modifier = Modifier.width(lastColumnWidth))
         }
 
+        val rangeEditable = mode == SetTableMode.EDITOR && repRangeEnabled && type.supportsRepRange() && onSetRepRange != null
+
         var normalCounter = 0
         sets.forEachIndexed { index, set ->
             val normalNumber = if (set.status == SetStatus.NORMAL) ++normalCounter else normalCounter + 1
+            val prev = previousSets?.getOrNull(index)
+            val rangeShown = repRangeEnabled && type.supportsRepRange() && set.repRangeMin.isNotBlank() && set.repRangeMax.isNotBlank()
+            val placeholderA = prev?.valueA?.takeIf { mode == SetTableMode.ACTIVE && it.isNotBlank() } ?: schema.placeholderA
+            val placeholderB = if (rangeShown) {
+                "${set.repRangeMin}-${set.repRangeMax}"
+            } else {
+                prev?.valueB?.takeIf { mode == SetTableMode.ACTIVE && it.isNotBlank() } ?: schema.placeholderB
+            }
+            val placeholderRpe = prev?.rpe?.takeIf { mode == SetTableMode.ACTIVE && it.isNotBlank() } ?: RPE_PLACEHOLDER
             val rowContent: @Composable () -> Unit = {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = if (mode == SetTableMode.EDITOR) 7.dp else 6.dp),
@@ -117,19 +131,39 @@ fun ExerciseSetTable(
                 SetValueField(
                     value = set.valueA,
                     onValueChange = { onFieldChange(index, it, null, null) },
-                    placeholder = schema.placeholderA,
+                    placeholder = placeholderA,
                     highlighted = highlighted,
                     keyboardType = keyboardTypeA(type),
                     modifier = Modifier.weight(1f),
                 )
-                SetValueField(
-                    value = set.valueB,
-                    onValueChange = { onFieldChange(index, null, it, null) },
-                    placeholder = schema.placeholderB,
-                    highlighted = highlighted,
-                    keyboardType = keyboardTypeB(type),
-                    modifier = Modifier.weight(1f),
-                )
+                if (rangeEditable) {
+                    Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SetValueField(
+                            value = set.repRangeMin,
+                            onValueChange = { onSetRepRange!!(index, it, null) },
+                            placeholder = "8",
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(text = "–", style = RepVaultTheme.typography.buttonSmall, color = colors.textVeryDim)
+                        SetValueField(
+                            value = set.repRangeMax,
+                            onValueChange = { onSetRepRange!!(index, null, it) },
+                            placeholder = "12",
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                } else {
+                    SetValueField(
+                        value = set.valueB,
+                        onValueChange = { onFieldChange(index, null, it, null) },
+                        placeholder = placeholderB,
+                        highlighted = highlighted,
+                        keyboardType = keyboardTypeB(type),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 if (showRpe) {
                     val rpeLevel = RpeLevelCalculator.levelFor(set.rpe)
                     val rpeColor = when (rpeLevel) {
@@ -140,7 +174,7 @@ fun ExerciseSetTable(
                     SetValueField(
                         value = set.rpe,
                         onValueChange = { onFieldChange(index, null, null, it) },
-                        placeholder = RPE_PLACEHOLDER,
+                        placeholder = placeholderRpe,
                         highlighted = highlighted,
                         keyboardType = KeyboardType.Decimal,
                         textColor = rpeColor,

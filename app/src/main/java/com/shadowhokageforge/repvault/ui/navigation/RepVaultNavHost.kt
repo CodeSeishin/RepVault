@@ -9,6 +9,7 @@ import com.shadowhokageforge.repvault.domain.model.RootTab
 import com.shadowhokageforge.repvault.ui.active.ActiveWorkoutRoute
 import com.shadowhokageforge.repvault.ui.detail.WorkoutDetailRoute
 import com.shadowhokageforge.repvault.ui.editworkout.EditWorkoutRoute
+import com.shadowhokageforge.repvault.ui.finish.FinishWorkoutRoute
 import com.shadowhokageforge.repvault.ui.newexercise.NewExerciseRoute
 import com.shadowhokageforge.repvault.ui.picker.ExercisePickerRoute
 import com.shadowhokageforge.repvault.ui.root.RootRoute
@@ -64,10 +65,7 @@ fun RepVaultNavHost(
         }
         composable<ActiveWorkout> {
             ActiveWorkoutRoute(
-                onFinished = {
-                    onSelectedTabChange(RootTab.HISTORY)
-                    navController.popBackStack(Root, inclusive = false)
-                },
+                onNavigateToFinish = { navController.navigate(FinishWorkout) },
                 onDiscarded = {
                     onSelectedTabChange(RootTab.WORKOUT)
                     navController.popBackStack(Root, inclusive = false)
@@ -77,6 +75,19 @@ fun RepVaultNavHost(
                     navController.navigate(
                         ExercisePicker(target = com.shadowhokageforge.repvault.domain.model.PickerTarget.ACTIVE_WORKOUT, replaceIndex = index),
                     )
+                },
+            )
+        }
+        composable<FinishWorkout> {
+            FinishWorkoutRoute(
+                onSaved = {
+                    onSelectedTabChange(RootTab.HISTORY)
+                    navController.popBackStack(Root, inclusive = false)
+                },
+                onBack = { navController.popBackStack() },
+                onDiscarded = {
+                    onSelectedTabChange(RootTab.WORKOUT)
+                    navController.popBackStack(Root, inclusive = false)
                 },
             )
         }

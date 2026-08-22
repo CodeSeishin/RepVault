@@ -57,8 +57,8 @@ class RoutineEditorViewModel(
     fun cycleStatus(index: Int, setIndex: Int) = routineDraftStore.cycleStatus(index, setIndex)
     fun cycleRest(index: Int) = routineDraftStore.cycleRest(index)
     fun toggleRepRange(index: Int) = routineDraftStore.toggleRepRange(index)
-    fun setRepRangeMin(index: Int, value: String) = routineDraftStore.setRepRangeMin(index, value)
-    fun setRepRangeMax(index: Int, value: String) = routineDraftStore.setRepRangeMax(index, value)
+    fun setSetRepRangeMin(index: Int, setIndex: Int, value: String) = routineDraftStore.setSetRepRangeMin(index, setIndex, value)
+    fun setSetRepRangeMax(index: Int, setIndex: Int, value: String) = routineDraftStore.setSetRepRangeMax(index, setIndex, value)
     fun setNote(index: Int, note: String) = routineDraftStore.setNote(index, note)
 
     fun cancel() = routineDraftStore.clear()
@@ -73,8 +73,8 @@ class RoutineEditorViewModel(
                 restSeconds = ex.restSeconds,
                 note = ex.note,
                 repRangeEnabled = ex.repRangeEnabled,
-                repRangeMin = ex.repRangeMin,
-                repRangeMax = ex.repRangeMax,
+                repRangeMins = ex.sets.map { it.repRangeMin },
+                repRangeMaxs = ex.sets.map { it.repRangeMax },
             )
         }
         routineRepository.upsert(WorkoutRoutine(id = id, name = name, items = items))

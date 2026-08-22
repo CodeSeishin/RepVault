@@ -8,6 +8,7 @@ import com.shadowhokageforge.repvault.core.units.WeightUnit
 import com.shadowhokageforge.repvault.di.AppContainer
 import com.shadowhokageforge.repvault.domain.calc.VolumeCalculator
 import com.shadowhokageforge.repvault.domain.model.WorkoutExercise
+import com.shadowhokageforge.repvault.domain.model.WorkoutSet
 import com.shadowhokageforge.repvault.domain.repository.PreferencesRepository
 import com.shadowhokageforge.repvault.domain.repository.WorkoutRepository
 import com.shadowhokageforge.repvault.session.ActiveWorkoutStore
@@ -25,9 +26,14 @@ data class ActiveWorkoutUiState(
     val exerciseCount: Int = 0,
     val unit: WeightUnit = WeightUnit.KG,
     val exercises: List<WorkoutExercise> = emptyList(),
+    /** Most recent prior sets performed for each exercise id, for the "previous" placeholder (issue #2). */
+    val previousSetsByExerciseId: Map<Long, List<WorkoutSet>> = emptyMap(),
 ) {
     /** At least one completed set is required before a workout can be saved (issue #4). */
     val canFinish: Boolean get() = hasSession && completedSetCount > 0
+
+    /** Any unchecked set blocks Finish until the user clears them (issue #7). */
+    val hasIncompleteSets: Boolean get() = exercises.any { ex -> ex.sets.any { !it.completed } }
 }
 
 class ActiveWorkoutViewModel(
@@ -40,10 +46,17 @@ class ActiveWorkoutViewModel(
         activeWorkoutStore.session,
         activeWorkoutStore.elapsedSeconds,
         preferencesRepository.prefs,
-    ) { session, elapsed, prefs ->
+        workoutRepository.observeHistory(),
+    ) { session, elapsed, prefs, history ->
         if (session == null) {
             ActiveWorkoutUiState(hasSession = false)
         } else {
+            // Most recent occurrence of each exercise wins (issue #2 - "previous" placeholder).
+            val previousByExerciseId = history
+                .sortedByDescending { it.startedAtEpochMillis }
+                .flatMap { w -> w.exercises.map { it.exerciseId to it.sets } }
+                .distinctBy { it.first }
+                .toMap()
             ActiveWorkoutUiState(
                 hasSession = true,
                 title = session.title,
@@ -53,6 +66,7 @@ class ActiveWorkoutViewModel(
                 exerciseCount = session.exercises.size,
                 unit = prefs.unit,
                 exercises = session.exercises,
+                previousSetsByExerciseId = previousByExerciseId,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ActiveWorkoutUiState())
@@ -68,12 +82,7 @@ class ActiveWorkoutViewModel(
     fun toggleDone(index: Int, setIndex: Int) = activeWorkoutStore.toggleDone(index, setIndex)
     fun cycleRest(index: Int) = activeWorkoutStore.cycleRest(index)
 
-    /** [PRODUCT OVERRIDE] Discard returns to Workout, not History - plan §1 override #2. */
-    suspend fun finish() {
-        val priorMax = workoutRepository.maxWeightKgByExerciseId()
-        val completed = activeWorkoutStore.finish(priorMax) ?: return
-        workoutRepository.insert(completed)
-    }
+    fun clearIncompleteSets() = activeWorkoutStore.clearIncompleteSets()
 
     fun discard() = activeWorkoutStore.discard()
 }

@@ -29,6 +29,10 @@ data class WorkoutSet(
     val completed: Boolean = false,
     /** Manually flagged for seed fixtures; live sessions use PersonalRecordDetector. */
     val personalRecord: Boolean = false,
+    /** Target rep range for this specific set (e.g. "8"/"12") - each set has its own range,
+     * shown as a placeholder ("8-12") when performing, not stored as a real value (issue #1). */
+    val repRangeMin: String = "",
+    val repRangeMax: String = "",
 )
 
 /** rest timer cycle values, seconds (ui-spec.md §14) */
@@ -45,11 +49,9 @@ data class WorkoutExercise(
     val type: ExerciseType,
     val note: String = "",
     val restSeconds: Int = DEFAULT_REST_SECONDS,
+    /** Whether target rep ranges are shown/edited for this exercise's sets (each set below
+     * carries its own [WorkoutSet.repRangeMin]/[WorkoutSet.repRangeMax]). */
     val repRangeEnabled: Boolean = false,
-    /** Target rep range configured in the Routine Editor (e.g. "8"/"12") - shown as a
-     * per-set placeholder ("8-12") when performing the workout, not stored as a real value. */
-    val repRangeMin: String = "",
-    val repRangeMax: String = "",
     val sets: List<WorkoutSet> = emptyList(),
 )
 
@@ -70,8 +72,10 @@ data class RoutineExerciseConfig(
     val restSeconds: Int = DEFAULT_REST_SECONDS,
     val note: String = "",
     val repRangeEnabled: Boolean = false,
-    val repRangeMin: String = "",
-    val repRangeMax: String = "",
+    /** One entry per templated set, aligned by position - materializing the routine creates
+     * exactly this many sets when rep range is enabled (issue #1), else the usual 3 empty sets. */
+    val repRangeMins: List<String> = emptyList(),
+    val repRangeMaxs: List<String> = emptyList(),
 )
 
 data class WorkoutRoutine(

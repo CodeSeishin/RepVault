@@ -47,7 +47,7 @@ fun RepVaultBottomNav(selected: RootTab, onSelect: (RootTab) -> Unit, modifier: 
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 10.dp)
-                .padding(top = 8.dp, bottom = 22.dp),
+                .padding(top = 6.dp, bottom = 8.dp),
         ) {
             navItems.forEach { item ->
                 val isSelected = item.tab == selected

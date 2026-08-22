@@ -10,10 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -30,22 +34,23 @@ import com.shadowhokageforge.repvault.ui.components.SetTableMode
 import com.shadowhokageforge.repvault.ui.components.TextAction
 import com.shadowhokageforge.repvault.ui.components.WorkoutExerciseCard
 import com.shadowhokageforge.repvault.ui.theme.RepVaultTheme
-import kotlinx.coroutines.launch
 
 @Composable
 fun ActiveWorkoutRoute(
-    onFinished: () -> Unit,
+    onNavigateToFinish: () -> Unit,
     onDiscarded: () -> Unit,
     onAddExercise: () -> Unit,
     onReplaceExercise: (Int) -> Unit,
 ) {
     val viewModel = appViewModel { it.activeWorkoutViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
+    var showIncompleteSetsDialog by remember { mutableStateOf(false) }
     if (!state.hasSession) return
     ActiveWorkoutScreen(
         state = state,
-        onFinish = { scope.launch { viewModel.finish(); onFinished() } },
+        onFinish = {
+            if (state.hasIncompleteSets) showIncompleteSetsDialog = true else onNavigateToFinish()
+        },
         onDiscard = { viewModel.discard(); onDiscarded() },
         onAddExercise = onAddExercise,
         onReplaceExercise = onReplaceExercise,
@@ -58,6 +63,40 @@ fun ActiveWorkoutRoute(
         onCycleStatus = viewModel::cycleStatus,
         onToggleDone = viewModel::toggleDone,
         onCycleRest = viewModel::cycleRest,
+    )
+    if (showIncompleteSetsDialog) {
+        IncompleteSetsDialog(
+            onDismiss = { showIncompleteSetsDialog = false },
+            onConfirm = {
+                viewModel.clearIncompleteSets()
+                showIncompleteSetsDialog = false
+                onNavigateToFinish()
+            },
+        )
+    }
+}
+
+/** Blocks Finish while unchecked sets remain, offering to drop them (issue #7). */
+@Composable
+private fun IncompleteSetsDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val colors = RepVaultTheme.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.cardSurface,
+        titleContentColor = colors.textPrimary,
+        textContentColor = colors.textBody,
+        title = { Text("Incomplete sets", style = RepVaultTheme.typography.cardTitle) },
+        text = { Text("Some sets haven't been checked off. Remove them and continue to finish?", style = RepVaultTheme.typography.body) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text("Remove & Continue", style = RepVaultTheme.typography.buttonMed, color = colors.statusFailure)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", style = RepVaultTheme.typography.buttonMed, color = colors.textTertiary)
+            }
+        },
     )
 }
 
@@ -138,10 +177,9 @@ fun ActiveWorkoutScreen(
                             type = exercise.type,
                             unit = state.unit,
                             repRangeEnabled = exercise.repRangeEnabled,
-                            repRangeMin = exercise.repRangeMin,
-                            repRangeMax = exercise.repRangeMax,
                             sets = exercise.sets,
                             mode = SetTableMode.ACTIVE,
+                            previousSets = state.previousSetsByExerciseId[exercise.exerciseId],
                             onCycleStatus = { setIndex -> onCycleStatus(index, setIndex) },
                             onFieldChange = { setIndex, a, b, rpe -> onFieldChange(index, setIndex, a, b, rpe) },
                             onRemoveSet = { setIndex -> onRemoveSet(index, setIndex) },

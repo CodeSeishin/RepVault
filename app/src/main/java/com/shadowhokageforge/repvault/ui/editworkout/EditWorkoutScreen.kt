@@ -113,8 +113,6 @@ fun EditWorkoutScreen(
                             type = exercise.type,
                             unit = state.unit,
                             repRangeEnabled = exercise.repRangeEnabled,
-                            repRangeMin = exercise.repRangeMin,
-                            repRangeMax = exercise.repRangeMax,
                             sets = exercise.sets,
                             mode = SetTableMode.ACTIVE,
                             onCycleStatus = { setIndex -> onCycleStatus(index, setIndex) },
