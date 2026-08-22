@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
         WorkoutSetEntity::class,
         ActiveSessionEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class HevyDatabase : RoomDatabase() {
@@ -39,6 +39,9 @@ abstract class HevyDatabase : RoomDatabase() {
 
         private fun build(context: Context): HevyDatabase =
             Room.databaseBuilder(context.applicationContext, HevyDatabase::class.java, "hevy.db")
+                // Dev-stage schema changes only, no production users yet - wipe and reseed
+                // rather than writing migrations for a database with no real user data.
+                .fallbackToDestructiveMigration(dropAllTables = true)
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)

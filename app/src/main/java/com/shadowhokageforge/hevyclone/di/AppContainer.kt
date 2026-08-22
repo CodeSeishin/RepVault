@@ -16,6 +16,7 @@ import com.shadowhokageforge.hevyclone.domain.repository.SyncRepository
 import com.shadowhokageforge.hevyclone.domain.repository.WorkoutRepository
 import com.shadowhokageforge.hevyclone.session.ActiveWorkoutStore
 import com.shadowhokageforge.hevyclone.session.RoutineDraftStore
+import com.shadowhokageforge.hevyclone.session.WorkoutEditStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,6 +58,7 @@ class AppContainer(context: Context) {
         scope = appScope,
     )
     val routineDraftStore = RoutineDraftStore()
+    val workoutEditStore = WorkoutEditStore()
 
     val pendingPickerSelection = PendingPickerSelection()
 }

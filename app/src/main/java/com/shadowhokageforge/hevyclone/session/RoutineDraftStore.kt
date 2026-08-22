@@ -2,6 +2,7 @@ package com.shadowhokageforge.hevyclone.session
 
 import com.shadowhokageforge.hevyclone.domain.model.Exercise
 import com.shadowhokageforge.hevyclone.domain.model.REST_TIMER_OPTIONS
+import com.shadowhokageforge.hevyclone.domain.model.RoutineExerciseConfig
 import com.shadowhokageforge.hevyclone.domain.model.WorkoutExercise
 import com.shadowhokageforge.hevyclone.domain.model.WorkoutRoutine
 import com.shadowhokageforge.hevyclone.domain.model.WorkoutSet
@@ -27,11 +28,11 @@ class RoutineDraftStore {
         _draft.value = RoutineDraft(id = null, name = "", exercises = emptyList())
     }
 
-    fun startEdit(routine: WorkoutRoutine, exercises: List<Exercise>) {
+    fun startEdit(routine: WorkoutRoutine, resolved: List<Pair<Exercise, RoutineExerciseConfig>>) {
         _draft.value = RoutineDraft(
             id = routine.id,
             name = routine.name,
-            exercises = exercises.map { mkWorkoutExercise(it) },
+            exercises = resolved.map { (exercise, config) -> mkWorkoutExercise(exercise, config) },
         )
     }
 
@@ -68,6 +69,8 @@ class RoutineDraftStore {
 
     /** Rep-range toggle exists only in the Routine Editor in the prototype (plan §13.3). */
     fun toggleRepRange(index: Int) = mutateExercise(index) { it.copy(repRangeEnabled = !it.repRangeEnabled) }
+    fun setRepRangeMin(index: Int, value: String) = mutateExercise(index) { it.copy(repRangeMin = value) }
+    fun setRepRangeMax(index: Int, value: String) = mutateExercise(index) { it.copy(repRangeMax = value) }
 
     fun setNote(index: Int, note: String) = mutateExercise(index) { it.copy(note = note) }
 

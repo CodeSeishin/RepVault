@@ -96,6 +96,7 @@ fun ActiveWorkoutScreen(
                 PrimaryButton(
                     text = "Finish",
                     onClick = onFinish,
+                    enabled = state.canFinish,
                     fillWidth = false,
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(11.dp),
@@ -135,6 +136,8 @@ fun ActiveWorkoutScreen(
                             type = exercise.type,
                             unit = state.unit,
                             repRangeEnabled = exercise.repRangeEnabled,
+                            repRangeMin = exercise.repRangeMin,
+                            repRangeMax = exercise.repRangeMax,
                             sets = exercise.sets,
                             mode = SetTableMode.ACTIVE,
                             onCycleStatus = { setIndex -> onCycleStatus(index, setIndex) },

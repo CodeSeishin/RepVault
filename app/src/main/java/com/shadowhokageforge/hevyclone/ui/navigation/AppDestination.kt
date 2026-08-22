@@ -13,6 +13,9 @@ data class WorkoutDetail(val workoutId: String)
 data class RoutineEditor(val routineId: String? = null)
 
 @Serializable
+data class EditWorkout(val workoutId: String)
+
+@Serializable
 data object ActiveWorkout
 
 @Serializable

@@ -3,7 +3,7 @@ package com.shadowhokageforge.hevyclone.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,10 +58,15 @@ fun SetCompleteToggle(
     completed: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = HevyTheme.colors
     val bg = if (completed) colors.accent else colors.controlSurface
-    val fg = if (completed) colors.appSurface else colors.textVeryDim
+    val fg = when {
+        completed -> colors.appSurface
+        !enabled -> colors.textVeryDim.copy(alpha = 0.4f)
+        else -> colors.textVeryDim
+    }
     Box(
         modifier = modifier
             .height(34.dp)
@@ -71,18 +76,22 @@ fun SetCompleteToggle(
                 contentDescription = "Mark set complete"
                 stateDescription = if (completed) "Completed" else "Not completed"
             }
-            .clickable(onClick = onClick),
+            .clickable(enabled = enabled || completed, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(text = "✓", style = HevyTheme.typography.buttonSmall, color = fg)
     }
 }
 
+/** Fixed 34dp height to match [SetStatusBadge]/[SetCompleteToggle] - NOT fillMaxSize(), which
+ * collapses to zero height inside a Row measured with unbounded height (this was why the
+ * remove-set tap target was effectively unclickable). */
 @Composable
 fun RemoveSetButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .fillMaxSize()
+            .fillMaxWidth()
+            .height(34.dp)
             .semantics { contentDescription = "Remove set" }
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,

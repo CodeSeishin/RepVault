@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.shadowhokageforge.hevyclone.core.IdGenerator
 import com.shadowhokageforge.hevyclone.core.units.WeightUnit
 import com.shadowhokageforge.hevyclone.di.AppContainer
+import com.shadowhokageforge.hevyclone.domain.model.RoutineExerciseConfig
 import com.shadowhokageforge.hevyclone.domain.model.WorkoutExercise
 import com.shadowhokageforge.hevyclone.domain.model.WorkoutRoutine
 import com.shadowhokageforge.hevyclone.domain.repository.PreferencesRepository
@@ -56,6 +57,8 @@ class RoutineEditorViewModel(
     fun cycleStatus(index: Int, setIndex: Int) = routineDraftStore.cycleStatus(index, setIndex)
     fun cycleRest(index: Int) = routineDraftStore.cycleRest(index)
     fun toggleRepRange(index: Int) = routineDraftStore.toggleRepRange(index)
+    fun setRepRangeMin(index: Int, value: String) = routineDraftStore.setRepRangeMin(index, value)
+    fun setRepRangeMax(index: Int, value: String) = routineDraftStore.setRepRangeMax(index, value)
     fun setNote(index: Int, note: String) = routineDraftStore.setNote(index, note)
 
     fun cancel() = routineDraftStore.clear()
@@ -64,7 +67,17 @@ class RoutineEditorViewModel(
         val draft = routineDraftStore.draft.first() ?: return
         val name = draft.name.trim().ifBlank { "New Routine" }
         val id = draft.id ?: IdGenerator.newRoutineId()
-        routineRepository.upsert(WorkoutRoutine(id = id, name = name, exerciseIds = draft.exercises.map { it.exerciseId }))
+        val items = draft.exercises.map { ex ->
+            RoutineExerciseConfig(
+                exerciseId = ex.exerciseId,
+                restSeconds = ex.restSeconds,
+                note = ex.note,
+                repRangeEnabled = ex.repRangeEnabled,
+                repRangeMin = ex.repRangeMin,
+                repRangeMax = ex.repRangeMax,
+            )
+        }
+        routineRepository.upsert(WorkoutRoutine(id = id, name = name, items = items))
         routineDraftStore.clear()
     }
 }

@@ -7,8 +7,8 @@ import com.shadowhokageforge.hevyclone.domain.model.CompletedWorkout
 import com.shadowhokageforge.hevyclone.domain.model.Exercise
 import com.shadowhokageforge.hevyclone.domain.model.REST_TIMER_OPTIONS
 import com.shadowhokageforge.hevyclone.domain.model.WorkoutExercise
-import com.shadowhokageforge.hevyclone.domain.model.WorkoutRoutine
 import com.shadowhokageforge.hevyclone.domain.model.WorkoutSet
+import com.shadowhokageforge.hevyclone.domain.model.isFilled
 import com.shadowhokageforge.hevyclone.domain.repository.ActiveSessionRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -73,8 +73,9 @@ class ActiveWorkoutStore(
 
     fun startEmpty() = start(title = "Quick Workout", exercises = emptyList())
 
-    fun startRoutine(routine: WorkoutRoutine, exercises: List<Exercise>, defaultRestSeconds: Int) =
-        start(title = routine.name, exercises = exercises.map { mkWorkoutExercise(it, defaultRestSeconds) })
+    /** [exercises] are pre-built (via [mkWorkoutExercise]) so the routine's saved rest/note/rep-range
+     * template travels into the session (plan §8 rep-range redesign). */
+    fun startRoutine(title: String, exercises: List<WorkoutExercise>) = start(title, exercises)
 
     private fun start(title: String, exercises: List<WorkoutExercise>) {
         _session.value = ActiveWorkoutSnapshot(
@@ -108,7 +109,14 @@ class ActiveWorkoutStore(
         mutateSet(index, setIndex) { it.copy(valueA = valueA ?: it.valueA, valueB = valueB ?: it.valueB, rpe = rpe ?: it.rpe) }
 
     fun cycleStatus(index: Int, setIndex: Int) = mutateSet(index, setIndex) { it.copy(status = it.status.next()) }
-    fun toggleDone(index: Int, setIndex: Int) = mutateSet(index, setIndex) { it.copy(completed = !it.completed) }
+
+    /** Refuses to mark an empty set complete - unmarking is always allowed. */
+    fun toggleDone(index: Int, setIndex: Int) {
+        val exercise = _session.value?.exercises?.getOrNull(index) ?: return
+        val set = exercise.sets.getOrNull(setIndex) ?: return
+        if (!set.completed && !set.isFilled(exercise.type)) return
+        mutateSet(index, setIndex) { it.copy(completed = !it.completed) }
+    }
 
     fun cycleRest(index: Int) = mutateExercise(index) { ex ->
         val i = REST_TIMER_OPTIONS.indexOf(ex.restSeconds)

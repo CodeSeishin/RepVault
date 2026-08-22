@@ -5,6 +5,7 @@ import com.shadowhokageforge.hevyclone.domain.model.Equipment
 import com.shadowhokageforge.hevyclone.domain.model.Exercise
 import com.shadowhokageforge.hevyclone.domain.model.ExerciseType
 import com.shadowhokageforge.hevyclone.domain.model.MuscleGroup
+import com.shadowhokageforge.hevyclone.domain.model.RoutineExerciseConfig
 import com.shadowhokageforge.hevyclone.domain.model.SetStatus
 import com.shadowhokageforge.hevyclone.domain.model.WorkoutExercise
 import com.shadowhokageforge.hevyclone.domain.model.WorkoutRoutine
@@ -57,11 +58,14 @@ object SeedData {
     private val byId = exercises.associateBy { it.id }
     private fun name(id: Long) = byId.getValue(id).name
 
+    private fun routine(id: String, name: String, exerciseIds: List<Long>) =
+        WorkoutRoutine(id, name, exerciseIds.map { RoutineExerciseConfig(exerciseId = it) })
+
     val routines: List<WorkoutRoutine> = listOf(
-        WorkoutRoutine("r1", "Push A", listOf(1, 18, 2, 19, 22)),
-        WorkoutRoutine("r2", "Pull A", listOf(5, 7, 8, 21, 9)),
-        WorkoutRoutine("r3", "Leg Day", listOf(12, 11, 13, 17)),
-        WorkoutRoutine("r4", "Zone 2 + Core", listOf(26, 24, 25)),
+        routine("r1", "Push A", listOf(1, 18, 2, 19, 22)),
+        routine("r2", "Pull A", listOf(5, 7, 8, 21, 9)),
+        routine("r3", "Leg Day", listOf(12, 11, 13, 17)),
+        routine("r4", "Zone 2 + Core", listOf(26, 24, 25)),
     )
 
     private fun epochMillis(y: Int, mo: Int, d: Int, h: Int, min: Int): Long =

@@ -28,6 +28,7 @@ fun WorkoutExerciseCard(
     modifier: Modifier = Modifier,
     note: String? = null,
     onNoteChange: ((String) -> Unit)? = null,
+    extraContent: (@Composable () -> Unit)? = null,
 ) {
     val colors = HevyTheme.colors
     var menuExpanded by remember { mutableStateOf(false) }
@@ -52,6 +53,7 @@ fun WorkoutExerciseCard(
                 NoteInputField(value = note, onValueChange = onNoteChange, modifier = Modifier.padding(top = 11.dp))
             }
             RestTimerControl(restSeconds = restSeconds, onClick = onCycleRest, modifier = Modifier.padding(top = 9.dp))
+            extraContent?.invoke()
             setTable()
             AddSetButton(text = "+ Add Set", onClick = onAddSet, modifier = Modifier.padding(top = 9.dp))
         }

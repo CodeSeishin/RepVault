@@ -46,13 +46,38 @@ data class WorkoutExercise(
     val note: String = "",
     val restSeconds: Int = DEFAULT_REST_SECONDS,
     val repRangeEnabled: Boolean = false,
+    /** Target rep range configured in the Routine Editor (e.g. "8"/"12") - shown as a
+     * per-set placeholder ("8-12") when performing the workout, not stored as a real value. */
+    val repRangeMin: String = "",
+    val repRangeMax: String = "",
     val sets: List<WorkoutSet> = emptyList(),
+)
+
+/** Whether [this] set has the values a given type needs before it can be marked complete. */
+fun WorkoutSet.isFilled(type: ExerciseType): Boolean = when (type) {
+    ExerciseType.WEIGHTS -> valueA.isNotBlank() && valueB.isNotBlank()
+    ExerciseType.BODYWEIGHT -> valueB.isNotBlank()
+    ExerciseType.DURATION -> valueB.isNotBlank()
+    ExerciseType.DISTANCE -> valueA.isNotBlank() && valueB.isNotBlank()
+    ExerciseType.WEIGHT_DISTANCE -> valueA.isNotBlank() && valueB.isNotBlank()
+}
+
+/** Per-exercise configuration stored on a routine - which exercise, and its template settings.
+ * Sets themselves are NOT persisted here; a routine always materializes 3 empty sets when
+ * started or edited (plan §12 - "routines store exercise ids only"). */
+data class RoutineExerciseConfig(
+    val exerciseId: Long,
+    val restSeconds: Int = DEFAULT_REST_SECONDS,
+    val note: String = "",
+    val repRangeEnabled: Boolean = false,
+    val repRangeMin: String = "",
+    val repRangeMax: String = "",
 )
 
 data class WorkoutRoutine(
     val id: String,
     val name: String,
-    val exerciseIds: List<Long>,
+    val items: List<RoutineExerciseConfig>,
 )
 
 data class CompletedWorkout(
@@ -74,6 +99,7 @@ data class MuscleSplitSlice(
 enum class PickerTarget {
     ROUTINE_DRAFT,
     ACTIVE_WORKOUT,
+    WORKOUT_EDIT,
 }
 
 enum class ChartMetric { VOLUME, HOURS }

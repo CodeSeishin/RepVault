@@ -5,6 +5,7 @@ import com.shadowhokageforge.hevyclone.domain.model.Equipment
 import com.shadowhokageforge.hevyclone.domain.model.Exercise
 import com.shadowhokageforge.hevyclone.domain.model.ExerciseType
 import com.shadowhokageforge.hevyclone.domain.model.MuscleGroup
+import com.shadowhokageforge.hevyclone.domain.model.RoutineExerciseConfig
 import com.shadowhokageforge.hevyclone.domain.model.SetStatus
 import com.shadowhokageforge.hevyclone.domain.model.WorkoutExercise
 import com.shadowhokageforge.hevyclone.domain.model.WorkoutRoutine
@@ -38,12 +39,30 @@ fun WorkoutRoutine.toEntity(sortOrder: Int): RoutineEntity =
     RoutineEntity(id = id, name = name, sortOrder = sortOrder)
 
 fun WorkoutRoutine.toExerciseEntities(): List<RoutineExerciseEntity> =
-    exerciseIds.mapIndexed { index, exId ->
-        RoutineExerciseEntity(routineId = id, exerciseId = exId, position = index)
+    items.mapIndexed { index, item ->
+        RoutineExerciseEntity(
+            routineId = id,
+            exerciseId = item.exerciseId,
+            position = index,
+            restSeconds = item.restSeconds,
+            note = item.note,
+            repRangeEnabled = item.repRangeEnabled,
+            repRangeMin = item.repRangeMin,
+            repRangeMax = item.repRangeMax,
+        )
     }
 
-fun RoutineEntity.toDomain(exerciseIds: List<Long>): WorkoutRoutine =
-    WorkoutRoutine(id = id, name = name, exerciseIds = exerciseIds)
+fun RoutineExerciseEntity.toDomain(): RoutineExerciseConfig = RoutineExerciseConfig(
+    exerciseId = exerciseId,
+    restSeconds = restSeconds,
+    note = note,
+    repRangeEnabled = repRangeEnabled,
+    repRangeMin = repRangeMin,
+    repRangeMax = repRangeMax,
+)
+
+fun RoutineEntity.toDomain(items: List<RoutineExerciseConfig>): WorkoutRoutine =
+    WorkoutRoutine(id = id, name = name, items = items)
 
 fun WorkoutSetEntity.toDomain(): WorkoutSet = WorkoutSet(
     status = SetStatus.valueOf(status),
@@ -74,6 +93,8 @@ fun WorkoutExerciseEntity.toDomain(sets: List<WorkoutSet>): WorkoutExercise = Wo
     note = note,
     restSeconds = restSeconds,
     repRangeEnabled = repRangeEnabled,
+    repRangeMin = repRangeMin,
+    repRangeMax = repRangeMax,
     sets = sets,
 )
 
@@ -88,6 +109,8 @@ fun WorkoutExercise.toEntity(workoutId: String, position: Int): WorkoutExerciseE
     restSeconds = restSeconds,
     repRangeEnabled = repRangeEnabled,
     position = position,
+    repRangeMin = repRangeMin,
+    repRangeMax = repRangeMax,
 )
 
 fun WorkoutEntity.toDomain(exercises: List<WorkoutExercise>): CompletedWorkout = CompletedWorkout(

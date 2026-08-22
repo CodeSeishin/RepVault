@@ -27,14 +27,14 @@ import com.shadowhokageforge.hevyclone.ui.components.SectionLabel
 import com.shadowhokageforge.hevyclone.ui.theme.HevyTheme
 
 @Composable
-fun WorkoutDetailRoute(workoutId: String, onBack: () -> Unit) {
+fun WorkoutDetailRoute(workoutId: String, onBack: () -> Unit, onEdit: (String) -> Unit) {
     val viewModel = appViewModel { it.workoutDetailViewModel(workoutId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    WorkoutDetailScreen(state = state, onBack = onBack)
+    WorkoutDetailScreen(state = state, onBack = onBack, onEdit = { onEdit(workoutId) })
 }
 
 @Composable
-fun WorkoutDetailScreen(state: WorkoutDetailUiState, onBack: () -> Unit) {
+fun WorkoutDetailScreen(state: WorkoutDetailUiState, onBack: () -> Unit, onEdit: () -> Unit) {
     val colors = HevyTheme.colors
     Column(modifier = Modifier.fillMaxSize().background(colors.appSurface)) {
         SecondaryTopBar(
@@ -42,8 +42,7 @@ fun WorkoutDetailScreen(state: WorkoutDetailUiState, onBack: () -> Unit) {
             onLeftClick = onBack,
             leftText = "‹ Back",
             leftEmphasized = true,
-            // [PROTOTYPE LIMITATION] Edit has no handler in the bundle - visually present only.
-            onRightClick = {},
+            onRightClick = onEdit,
             rightText = "Edit",
         )
         if (state.loading) return@Column
@@ -95,15 +94,6 @@ fun WorkoutDetailScreen(state: WorkoutDetailUiState, onBack: () -> Unit) {
             }
             items(state.exercises) { exercise ->
                 ExerciseDetailCard(exercise)
-            }
-            item {
-                com.shadowhokageforge.hevyclone.ui.components.SecondaryButton(
-                    // [PROTOTYPE LIMITATION] no handler in the bundle - visually present only.
-                    text = "Edit Workout Session",
-                    onClick = {},
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = HevyTheme.shapes.card,
-                )
             }
         }
     }

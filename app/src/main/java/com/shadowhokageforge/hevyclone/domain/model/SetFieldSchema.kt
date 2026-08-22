@@ -17,7 +17,15 @@ data class SetFieldSchema(
 /** RPE placeholder is the literal en dash, matching the prototype. */
 const val RPE_PLACEHOLDER = "–"
 
-fun ExerciseType.fieldSchema(unit: WeightUnit, repRangeEnabled: Boolean): SetFieldSchema {
+/** Rep range (min/max target) only applies to rep-based types. */
+fun ExerciseType.supportsRepRange(): Boolean = this == ExerciseType.WEIGHTS || this == ExerciseType.BODYWEIGHT
+
+fun ExerciseType.fieldSchema(
+    unit: WeightUnit,
+    repRangeEnabled: Boolean,
+    repRangeMin: String = "",
+    repRangeMax: String = "",
+): SetFieldSchema {
     val base = when (this) {
         ExerciseType.WEIGHTS -> SetFieldSchema(
             labelA = UnitConverter.weightLabel(unit), labelB = "REPS",
@@ -41,10 +49,6 @@ fun ExerciseType.fieldSchema(unit: WeightUnit, repRangeEnabled: Boolean): SetFie
         )
     }
 
-    val repRangeApplies = repRangeEnabled && (this == ExerciseType.WEIGHTS || this == ExerciseType.BODYWEIGHT)
-    return if (repRangeApplies) {
-        base.copy(labelB = "REP RANGE", placeholderB = "8-12")
-    } else {
-        base
-    }
+    val rangeApplies = repRangeEnabled && supportsRepRange() && repRangeMin.isNotBlank() && repRangeMax.isNotBlank()
+    return if (rangeApplies) base.copy(placeholderB = "$repRangeMin-$repRangeMax") else base
 }

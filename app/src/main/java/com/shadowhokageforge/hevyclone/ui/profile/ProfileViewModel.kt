@@ -50,7 +50,7 @@ class ProfileViewModel(
             personalRecords = history.sumOf { w -> w.exercises.sumOf { ex -> ex.sets.count { it.personalRecord } } },
             metric = m,
             range = r,
-            chartData = ChartDataGenerator.generate(m, r, prefs.unit),
+            chartData = ChartDataGenerator.generateFromHistory(history, m, r, prefs.unit),
             syncState = sync,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ProfileUiState())

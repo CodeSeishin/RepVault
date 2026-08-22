@@ -49,6 +49,9 @@ interface RoutineDao {
 
     @Insert
     suspend fun insertRoutineExercises(entities: List<RoutineExerciseEntity>)
+
+    @Query("DELETE FROM routines WHERE id = :id")
+    suspend fun deleteRoutine(id: String)
 }
 
 data class ExerciseMaxWeightRow(val exerciseId: Long, val maxWeight: Double)
@@ -79,11 +82,23 @@ interface WorkoutDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAllWorkouts(entities: List<WorkoutEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWorkout(entity: WorkoutEntity)
+
     @Insert
     suspend fun insertWorkoutExercises(entities: List<WorkoutExerciseEntity>)
 
     @Insert
     suspend fun insertWorkoutSets(entities: List<WorkoutSetEntity>)
+
+    @Query("DELETE FROM workout_sets WHERE workoutExerciseKey IN (SELECT key FROM workout_exercises WHERE workoutId = :workoutId)")
+    suspend fun deleteWorkoutSetsForWorkout(workoutId: String)
+
+    @Query("DELETE FROM workout_exercises WHERE workoutId = :workoutId")
+    suspend fun deleteWorkoutExercises(workoutId: String)
+
+    @Query("DELETE FROM workouts WHERE id = :id")
+    suspend fun deleteWorkout(id: String)
 
     @Query(
         """

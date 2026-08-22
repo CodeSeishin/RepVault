@@ -17,6 +17,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,7 +27,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shadowhokageforge.hevyclone.di.appViewModel
+import com.shadowhokageforge.hevyclone.ui.components.ExerciseOverflowMenu
 import com.shadowhokageforge.hevyclone.ui.components.InitialsAvatar
+import com.shadowhokageforge.hevyclone.ui.components.MenuAction
 import com.shadowhokageforge.hevyclone.ui.components.MetricCellData
 import com.shadowhokageforge.hevyclone.ui.components.MetricRow
 import com.shadowhokageforge.hevyclone.ui.components.PhotoPlaceholderStrip
@@ -35,11 +40,15 @@ import com.shadowhokageforge.hevyclone.ui.theme.HevyTheme
 fun HistoryRoute(onWorkoutClick: (String) -> Unit) {
     val viewModel = appViewModel { it.historyViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    HistoryScreen(state = state, onWorkoutClick = onWorkoutClick)
+    HistoryScreen(
+        state = state,
+        onWorkoutClick = onWorkoutClick,
+        onDeleteWorkout = viewModel::deleteWorkout,
+    )
 }
 
 @Composable
-fun HistoryScreen(state: HistoryUiState, onWorkoutClick: (String) -> Unit) {
+fun HistoryScreen(state: HistoryUiState, onWorkoutClick: (String) -> Unit, onDeleteWorkout: (String) -> Unit) {
     val colors = HevyTheme.colors
     Column(modifier = Modifier.fillMaxSize().background(colors.appSurface)) {
         StickyHeader(
@@ -55,15 +64,20 @@ fun HistoryScreen(state: HistoryUiState, onWorkoutClick: (String) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             items(state.cards, key = { it.id }) { card ->
-                HistoryCard(card = card, onDetailClick = { onWorkoutClick(card.id) })
+                HistoryCard(
+                    card = card,
+                    onDetailClick = { onWorkoutClick(card.id) },
+                    onDelete = { onDeleteWorkout(card.id) },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun HistoryCard(card: HistoryCardData, onDetailClick: () -> Unit) {
+private fun HistoryCard(card: HistoryCardData, onDetailClick: () -> Unit, onDelete: () -> Unit) {
     val colors = HevyTheme.colors
+    var menuExpanded by remember { mutableStateOf(false) }
     com.shadowhokageforge.hevyclone.ui.components.DarkCard(
         shape = HevyTheme.shapes.largeCard,
         modifier = Modifier.fillMaxWidth(),
@@ -82,14 +96,24 @@ private fun HistoryCard(card: HistoryCardData, onDetailClick: () -> Unit) {
                         modifier = Modifier.padding(top = 3.dp),
                     )
                 }
-                Text(
-                    text = "···",
-                    style = HevyTheme.typography.buttonMed,
-                    color = colors.textMuted,
-                    modifier = Modifier
-                        .clickable(onClick = onDetailClick)
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
-                )
+                Box {
+                    Text(
+                        text = "···",
+                        style = HevyTheme.typography.buttonMed,
+                        color = colors.textMuted,
+                        modifier = Modifier
+                            .clickable { menuExpanded = true }
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                    )
+                    ExerciseOverflowMenu(
+                        expanded = menuExpanded,
+                        onDismiss = { menuExpanded = false },
+                        actions = listOf(
+                            MenuAction("View details", onClick = onDetailClick),
+                            MenuAction("Delete workout", destructive = true, onClick = onDelete),
+                        ),
+                    )
+                }
             }
             if (card.description.isNotBlank()) {
                 Text(

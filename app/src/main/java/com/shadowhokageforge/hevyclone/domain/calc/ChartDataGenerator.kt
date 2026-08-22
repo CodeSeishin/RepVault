@@ -6,45 +6,56 @@ import com.shadowhokageforge.hevyclone.domain.model.ChartBar
 import com.shadowhokageforge.hevyclone.domain.model.ChartData
 import com.shadowhokageforge.hevyclone.domain.model.ChartMetric
 import com.shadowhokageforge.hevyclone.domain.model.ChartRange
-import kotlin.math.abs
+import com.shadowhokageforge.hevyclone.domain.model.CompletedWorkout
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
-/**
- * [ASSUMPTION] The prototype generates deterministic illustrative chart data rather than
- * deriving it from real history (ui-spec.md §15, §22). Reproduced verbatim - this is
- * decoration, not analytics.
- */
+/** Profile chart data, bucketed from real workout history (issue #11) - not illustrative. */
 object ChartDataGenerator {
 
-    fun generate(metric: ChartMetric, range: ChartRange, unit: WeightUnit): ChartData {
-        val n = when (range) {
-            ChartRange.THREE_MONTHS -> 13
-            ChartRange.ONE_YEAR -> 12
-            ChartRange.ALL_TIME -> 10
-        }
-        val base = if (metric == ChartMetric.HOURS) 6.0 else 9000.0
-        val phaseShift = if (range == ChartRange.ONE_YEAR) 0.6 else 0.2
+    private data class Bucket(val label: String, val start: LocalDate, val endExclusive: LocalDate)
 
-        val values = DoubleArray(n) { i ->
-            val growth = if (range == ChartRange.ALL_TIME) 1.0 + i * 0.06 else 1.0
-            base * (0.55 + 0.45 * abs(sin(i * 1.7 + phaseShift))) * growth
-        }
-        val max = values.max()
-        val total = values.sum()
+    fun generateFromHistory(
+        history: List<CompletedWorkout>,
+        metric: ChartMetric,
+        range: ChartRange,
+        unit: WeightUnit,
+        nowEpochMillis: Long = System.currentTimeMillis(),
+    ): ChartData {
+        val zone = ZoneId.systemDefault()
+        val today = Instant.ofEpochMilli(nowEpochMillis).atZone(zone).toLocalDate()
+        val buckets = buildBuckets(range, today)
 
-        val bars = values.mapIndexed { i, v ->
+        val workoutDates = history.map { it.startedAtEpochMillis to Instant.ofEpochMilli(it.startedAtEpochMillis).atZone(zone).toLocalDate() }
+
+        val values = buckets.map { bucket ->
+            val matching = history.filterIndexed { i, _ ->
+                val date = workoutDates[i].second
+                !date.isBefore(bucket.start) && date.isBefore(bucket.endExclusive)
+            }
+            when (metric) {
+                ChartMetric.HOURS -> matching.sumOf { it.durationSeconds } / 3600.0
+                ChartMetric.VOLUME -> matching.sumOf { VolumeCalculator.totalVolumeKg(it.exercises) }
+            }
+        }
+
+        val max = values.maxOrNull() ?: 0.0
+        val bars = buckets.mapIndexed { i, bucket ->
             ChartBar(
-                label = barLabel(range, i),
-                percent = (v / max * 100.0).roundToInt(),
-                isLatest = i == n - 1,
+                label = bucket.label,
+                percent = if (max > 0) (values[i] / max * 100.0).roundToInt() else 0,
+                isLatest = i == buckets.lastIndex,
             )
         }
 
+        val totalValue = values.sum()
         val totalLabel = if (metric == ChartMetric.HOURS) {
-            "${total.roundToInt()} h"
+            "${totalValue.roundToInt()} h"
         } else {
-            UnitConverter.volumeLabel(total, unit)
+            UnitConverter.volumeLabel(totalValue, unit)
         }
         val metricCaption = if (metric == ChartMetric.HOURS) "TRAINING TIME" else "TOTAL VOLUME"
         val rangeCaption = when (range) {
@@ -56,9 +67,22 @@ object ChartDataGenerator {
         return ChartData(caption = "$metricCaption · $rangeCaption", total = totalLabel, bars = bars)
     }
 
-    private fun barLabel(range: ChartRange, i: Int): String = when (range) {
-        ChartRange.THREE_MONTHS -> if (i % 3 == 0) "W${i + 1}" else ""
-        ChartRange.ONE_YEAR -> "JFMAMJJASOND"[i].toString()
-        ChartRange.ALL_TIME -> if (i % 2 == 0) "Q${i / 2 + 1}" else ""
+    private fun buildBuckets(range: ChartRange, today: LocalDate): List<Bucket> = when (range) {
+        ChartRange.THREE_MONTHS -> (0 until 13).map { i ->
+            val end = today.plusDays(1).minusDays((12 - i) * 7L)
+            val start = end.minusDays(7)
+            Bucket(if (i % 3 == 0) "W${i + 1}" else "", start, end)
+        }
+        ChartRange.ONE_YEAR -> (0 until 12).map { i ->
+            val month = YearMonth.from(today).minusMonths((11 - i).toLong())
+            val start = month.atDay(1)
+            val end = month.plusMonths(1).atDay(1)
+            Bucket("JFMAMJJASOND"[month.monthValue - 1].toString(), start, end)
+        }
+        ChartRange.ALL_TIME -> (0 until 10).map { i ->
+            val end = today.plusDays(1).minusDays((9 - i) * 91L)
+            val start = end.minusDays(91)
+            Bucket(if (i % 2 == 0) "Q${i / 2 + 1}" else "", start, end)
+        }
     }
 }

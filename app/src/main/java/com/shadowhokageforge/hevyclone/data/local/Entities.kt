@@ -29,6 +29,11 @@ data class RoutineExerciseEntity(
     val routineId: String,
     val exerciseId: Long,
     val position: Int,
+    val restSeconds: Int = 90,
+    val note: String = "",
+    val repRangeEnabled: Boolean = false,
+    val repRangeMin: String = "",
+    val repRangeMax: String = "",
 )
 
 @Entity(tableName = "workouts")
@@ -54,6 +59,8 @@ data class WorkoutExerciseEntity(
     val restSeconds: Int,
     val repRangeEnabled: Boolean,
     val position: Int,
+    val repRangeMin: String = "",
+    val repRangeMax: String = "",
 )
 
 @Entity(tableName = "workout_sets")

@@ -49,15 +49,33 @@ class SetFieldSchemaTest {
     }
 
     @Test
-    fun `rep range only applies to weights and bodyweight`() {
-        val weights = ExerciseType.WEIGHTS.fieldSchema(WeightUnit.KG, repRangeEnabled = true)
-        assertEquals("REP RANGE", weights.labelB)
+    fun `rep range only applies to weights and bodyweight, and only shows as a placeholder`() {
+        // label stays REPS - the range is a template shown as a hint, not a value (issue #8)
+        val weights = ExerciseType.WEIGHTS.fieldSchema(WeightUnit.KG, repRangeEnabled = true, repRangeMin = "8", repRangeMax = "12")
+        assertEquals("REPS", weights.labelB)
         assertEquals("8-12", weights.placeholderB)
 
-        val bodyweight = ExerciseType.BODYWEIGHT.fieldSchema(WeightUnit.KG, repRangeEnabled = true)
-        assertEquals("REP RANGE", bodyweight.labelB)
+        val bodyweight = ExerciseType.BODYWEIGHT.fieldSchema(WeightUnit.KG, repRangeEnabled = true, repRangeMin = "5", repRangeMax = "10")
+        assertEquals("REPS", bodyweight.labelB)
+        assertEquals("5-10", bodyweight.placeholderB)
 
-        val duration = ExerciseType.DURATION.fieldSchema(WeightUnit.KG, repRangeEnabled = true)
+        val duration = ExerciseType.DURATION.fieldSchema(WeightUnit.KG, repRangeEnabled = true, repRangeMin = "8", repRangeMax = "12")
         assertEquals("TIME", duration.labelB)
+        assertEquals("0:00", duration.placeholderB)
+    }
+
+    @Test
+    fun `rep range placeholder falls back to default when min or max is blank`() {
+        val schema = ExerciseType.WEIGHTS.fieldSchema(WeightUnit.KG, repRangeEnabled = true, repRangeMin = "8", repRangeMax = "")
+        assertEquals("0", schema.placeholderB)
+    }
+
+    @Test
+    fun `supportsRepRange is type-scoped`() {
+        assertEquals(true, ExerciseType.WEIGHTS.supportsRepRange())
+        assertEquals(true, ExerciseType.BODYWEIGHT.supportsRepRange())
+        assertEquals(false, ExerciseType.DURATION.supportsRepRange())
+        assertEquals(false, ExerciseType.DISTANCE.supportsRepRange())
+        assertEquals(false, ExerciseType.WEIGHT_DISTANCE.supportsRepRange())
     }
 }

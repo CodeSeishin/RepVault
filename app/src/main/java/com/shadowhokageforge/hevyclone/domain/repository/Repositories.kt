@@ -21,12 +21,16 @@ interface RoutineRepository {
     fun observeAll(): Flow<List<WorkoutRoutine>>
     suspend fun getById(id: String): WorkoutRoutine?
     suspend fun upsert(routine: WorkoutRoutine)
+    suspend fun delete(id: String)
 }
 
 interface WorkoutRepository {
     fun observeHistory(): Flow<List<CompletedWorkout>>
     suspend fun getById(id: String): CompletedWorkout?
     suspend fun insert(workout: CompletedWorkout)
+    /** Replaces an existing workout's exercises/sets in place (Edit Workout Session). */
+    suspend fun update(workout: CompletedWorkout)
+    suspend fun delete(id: String)
 
     /** Heaviest completed weight (kg) ever logged per exercise id, for PR detection. */
     suspend fun maxWeightKgByExerciseId(): Map<Long, Double>

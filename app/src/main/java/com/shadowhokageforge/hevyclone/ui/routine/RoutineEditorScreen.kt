@@ -16,11 +16,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shadowhokageforge.hevyclone.di.appViewModel
 import com.shadowhokageforge.hevyclone.domain.model.PickerTarget
+import com.shadowhokageforge.hevyclone.domain.model.supportsRepRange
 import com.shadowhokageforge.hevyclone.ui.components.DestructiveOutlineButton
 import com.shadowhokageforge.hevyclone.ui.components.ExerciseSetTable
 import com.shadowhokageforge.hevyclone.ui.components.MenuAction
 import com.shadowhokageforge.hevyclone.ui.components.NameInputField
 import com.shadowhokageforge.hevyclone.ui.components.PrimaryButton
+import com.shadowhokageforge.hevyclone.ui.components.RepRangeInputs
 import com.shadowhokageforge.hevyclone.ui.components.SecondaryTopBar
 import com.shadowhokageforge.hevyclone.ui.components.SetTableMode
 import com.shadowhokageforge.hevyclone.ui.components.WorkoutExerciseCard
@@ -53,6 +55,8 @@ fun RoutineEditorRoute(
         onCycleStatus = viewModel::cycleStatus,
         onCycleRest = viewModel::cycleRest,
         onToggleRepRange = viewModel::toggleRepRange,
+        onSetRepRangeMin = viewModel::setRepRangeMin,
+        onSetRepRangeMax = viewModel::setRepRangeMax,
         onSetNote = viewModel::setNote,
     )
 }
@@ -74,6 +78,8 @@ fun RoutineEditorScreen(
     onCycleStatus: (Int, Int) -> Unit,
     onCycleRest: (Int) -> Unit,
     onToggleRepRange: (Int) -> Unit,
+    onSetRepRangeMin: (Int, String) -> Unit,
+    onSetRepRangeMax: (Int, String) -> Unit,
     onSetNote: (Int, String) -> Unit,
 ) {
     val colors = HevyTheme.colors
@@ -108,13 +114,26 @@ fun RoutineEditorScreen(
                     note = exercise.note,
                     onNoteChange = { onSetNote(index, it) },
                     onAddSet = { onAddSet(index) },
+                    extraContent = if (exercise.repRangeEnabled && exercise.type.supportsRepRange()) {
+                        {
+                            RepRangeInputs(
+                                min = exercise.repRangeMin,
+                                max = exercise.repRangeMax,
+                                onMinChange = { onSetRepRangeMin(index, it) },
+                                onMaxChange = { onSetRepRangeMax(index, it) },
+                            )
+                        }
+                    } else null,
                     setTable = {
                         ExerciseSetTable(
                             type = exercise.type,
                             unit = state.unit,
                             repRangeEnabled = exercise.repRangeEnabled,
+                            repRangeMin = exercise.repRangeMin,
+                            repRangeMax = exercise.repRangeMax,
                             sets = exercise.sets,
                             mode = SetTableMode.EDITOR,
+                            showRpe = false,
                             onToggleRepRange = { onToggleRepRange(index) },
                             onCycleStatus = { setIndex -> onCycleStatus(index, setIndex) },
                             onFieldChange = { setIndex, a, b, rpe -> onFieldChange(index, setIndex, a, b, rpe) },

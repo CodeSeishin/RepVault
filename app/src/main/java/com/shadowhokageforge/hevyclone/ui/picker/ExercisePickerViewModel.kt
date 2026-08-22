@@ -11,6 +11,7 @@ import com.shadowhokageforge.hevyclone.domain.repository.ExerciseRepository
 import com.shadowhokageforge.hevyclone.domain.repository.PreferencesRepository
 import com.shadowhokageforge.hevyclone.session.ActiveWorkoutStore
 import com.shadowhokageforge.hevyclone.session.RoutineDraftStore
+import com.shadowhokageforge.hevyclone.session.WorkoutEditStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +36,7 @@ class ExercisePickerViewModel(
     private val preferencesRepository: PreferencesRepository,
     private val activeWorkoutStore: ActiveWorkoutStore,
     private val routineDraftStore: RoutineDraftStore,
+    private val workoutEditStore: WorkoutEditStore,
     private val pendingPickerSelection: PendingPickerSelection,
 ) : ViewModel() {
 
@@ -93,11 +95,13 @@ class ExercisePickerViewModel(
             when (target) {
                 PickerTarget.ROUTINE_DRAFT -> routineDraftStore.replaceAt(replaceIndex, first, defaultRest)
                 PickerTarget.ACTIVE_WORKOUT -> activeWorkoutStore.replaceAt(replaceIndex, first, defaultRest)
+                PickerTarget.WORKOUT_EDIT -> workoutEditStore.replaceAt(replaceIndex, first, defaultRest)
             }
         } else {
             when (target) {
                 PickerTarget.ROUTINE_DRAFT -> routineDraftStore.addExercises(exercises, defaultRest)
                 PickerTarget.ACTIVE_WORKOUT -> activeWorkoutStore.addExercises(exercises, defaultRest)
+                PickerTarget.WORKOUT_EDIT -> workoutEditStore.addExercises(exercises, defaultRest)
             }
         }
     }
@@ -111,5 +115,6 @@ fun AppContainer.exercisePickerViewModel(target: PickerTarget, replaceIndex: Int
         preferencesRepository = preferencesRepository,
         activeWorkoutStore = activeWorkoutStore,
         routineDraftStore = routineDraftStore,
+        workoutEditStore = workoutEditStore,
         pendingPickerSelection = pendingPickerSelection,
     )

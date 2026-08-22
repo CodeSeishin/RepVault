@@ -30,15 +30,15 @@ class RoomRoutineRepository(private val dao: RoutineDao) : RoutineRepository {
         combine(dao.observeRoutines(), dao.observeRoutineExercises()) { routines, exercises ->
             val exercisesByRoutine = exercises.groupBy { it.routineId }
             routines.map { routine ->
-                val ids = exercisesByRoutine[routine.id].orEmpty().sortedBy { it.position }.map { it.exerciseId }
-                routine.toDomain(ids)
+                val items = exercisesByRoutine[routine.id].orEmpty().sortedBy { it.position }.map { it.toDomain() }
+                routine.toDomain(items)
             }
         }
 
     override suspend fun getById(id: String): WorkoutRoutine? {
         val entity = dao.getRoutine(id) ?: return null
-        val ids = dao.getRoutineExercises(id).sortedBy { it.position }.map { it.exerciseId }
-        return entity.toDomain(ids)
+        val items = dao.getRoutineExercises(id).sortedBy { it.position }.map { it.toDomain() }
+        return entity.toDomain(items)
     }
 
     override suspend fun upsert(routine: WorkoutRoutine) {
@@ -46,6 +46,11 @@ class RoomRoutineRepository(private val dao: RoutineDao) : RoutineRepository {
         dao.upsertRoutine(routine.toEntity(sortOrder))
         dao.deleteRoutineExercises(routine.id)
         dao.insertRoutineExercises(routine.toExerciseEntities())
+    }
+
+    override suspend fun delete(id: String) {
+        dao.deleteRoutineExercises(id)
+        dao.deleteRoutine(id)
     }
 }
 
@@ -78,6 +83,22 @@ class RoomWorkoutRepository(private val dao: WorkoutDao) : WorkoutRepository {
         workout.exercises.forEach { we ->
             dao.insertWorkoutSets(we.sets.mapIndexed { index, s -> s.toEntity(we.key, index) })
         }
+    }
+
+    override suspend fun update(workout: CompletedWorkout) {
+        dao.deleteWorkoutSetsForWorkout(workout.id)
+        dao.deleteWorkoutExercises(workout.id)
+        dao.upsertWorkout(workout.toEntity())
+        dao.insertWorkoutExercises(workout.exercises.mapIndexed { index, we -> we.toEntity(workout.id, index) })
+        workout.exercises.forEach { we ->
+            dao.insertWorkoutSets(we.sets.mapIndexed { index, s -> s.toEntity(we.key, index) })
+        }
+    }
+
+    override suspend fun delete(id: String) {
+        dao.deleteWorkoutSetsForWorkout(id)
+        dao.deleteWorkoutExercises(id)
+        dao.deleteWorkout(id)
     }
 
     override suspend fun maxWeightKgByExerciseId(): Map<Long, Double> =

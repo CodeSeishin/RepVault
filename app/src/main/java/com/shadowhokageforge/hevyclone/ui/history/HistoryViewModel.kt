@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class PreviewExercise(val name: String, val setCount: Int)
 
@@ -37,9 +38,13 @@ data class HistoryUiState(
 )
 
 class HistoryViewModel(
-    workoutRepository: WorkoutRepository,
+    private val workoutRepository: WorkoutRepository,
     preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
+
+    fun deleteWorkout(id: String) {
+        viewModelScope.launch { workoutRepository.delete(id) }
+    }
 
     val state: StateFlow<HistoryUiState> = combine(
         workoutRepository.observeHistory(),

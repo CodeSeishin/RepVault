@@ -25,7 +25,10 @@ data class ActiveWorkoutUiState(
     val exerciseCount: Int = 0,
     val unit: WeightUnit = WeightUnit.KG,
     val exercises: List<WorkoutExercise> = emptyList(),
-)
+) {
+    /** At least one completed set is required before a workout can be saved (issue #4). */
+    val canFinish: Boolean get() = hasSession && completedSetCount > 0
+}
 
 class ActiveWorkoutViewModel(
     private val activeWorkoutStore: ActiveWorkoutStore,
