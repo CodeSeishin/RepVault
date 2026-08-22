@@ -1,17 +1,27 @@
 package com.shadowhokageforge.repvault.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.shadowhokageforge.repvault.core.units.WeightUnit
@@ -91,6 +101,7 @@ fun ExerciseSetTable(
         var normalCounter = 0
         sets.forEachIndexed { index, set ->
             val normalNumber = if (set.status == SetStatus.NORMAL) ++normalCounter else normalCounter + 1
+            val rowContent: @Composable () -> Unit = {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = if (mode == SetTableMode.EDITOR) 7.dp else 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(columnGap),
@@ -152,6 +163,55 @@ fun ExerciseSetTable(
                     }
                 }
             }
+            }
+            if (onRemoveSet != null) {
+                key(index, sets.size) {
+                    SwipeToDeleteSetRow(onRemove = { onRemoveSet(index) }, content = rowContent)
+                }
+            } else {
+                rowContent()
+            }
+        }
+    }
+}
+
+/** Right-to-left swipe reveals a delete action and removes the set on full swipe (issue #1). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeToDeleteSetRow(onRemove: () -> Unit, content: @Composable () -> Unit) {
+    val colors = RepVaultTheme.colors
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart) onRemove()
+            true
+        },
+    )
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = false,
+        enableDismissFromEndToStart = true,
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RepVaultTheme.shapes.smallControl)
+                    .background(colors.statusFailure)
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Text(
+                    text = "Remove",
+                    style = RepVaultTheme.typography.buttonSmall,
+                    color = colors.appSurface,
+                    modifier = Modifier.semantics { contentDescription = "Remove set" },
+                )
+            }
+        },
+    ) {
+        // Opaque backing that slides with the content - without it, the red background shows
+        // through the transparent gaps between fields (Row's Arrangement.spacedBy) even at rest.
+        Box(modifier = Modifier.fillMaxWidth().background(colors.cardSurface)) {
+            content()
         }
     }
 }

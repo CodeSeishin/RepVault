@@ -11,7 +11,7 @@ import org.junit.Test
 class VolumeCalculatorTest {
 
     private fun weightExercise(vararg sets: WorkoutSet) = WorkoutExercise(
-        key = "k", exerciseId = 1, name = "Bench Press (Barbell)", muscle = MuscleGroup.CHEST,
+        key = "k", exerciseId = 1, name = "Bench Press (Barbell)", muscles = listOf(MuscleGroup.CHEST),
         type = ExerciseType.WEIGHTS, sets = sets.toList(),
     )
 
@@ -37,7 +37,7 @@ class VolumeCalculatorTest {
     @Test
     fun `PRODUCT OVERRIDE ignores non weight exercise types`() {
         val bodyweight = WorkoutExercise(
-            key = "k2", exerciseId = 5, name = "Pull Up", muscle = MuscleGroup.LATS,
+            key = "k2", exerciseId = 5, name = "Pull Up", muscles = listOf(MuscleGroup.LATS),
             type = ExerciseType.BODYWEIGHT,
             sets = listOf(WorkoutSet(valueB = "12", completed = true)),
         )

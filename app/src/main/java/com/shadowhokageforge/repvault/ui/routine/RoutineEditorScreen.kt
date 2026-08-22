@@ -102,7 +102,7 @@ fun RoutineEditorScreen(
             itemsIndexed(state.exercises) { index, exercise ->
                 WorkoutExerciseCard(
                     name = exercise.name,
-                    muscle = exercise.muscle.label,
+                    muscle = exercise.muscles.joinToString(", ") { it.label },
                     menuActions = listOf(
                         MenuAction("Move up") { onMoveUp(index) },
                         MenuAction("Move down") { onMoveDown(index) },

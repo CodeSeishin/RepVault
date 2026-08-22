@@ -52,7 +52,7 @@ class ExercisePickerViewModel(
         val filtered = if (q.isEmpty()) {
             exercises
         } else {
-            exercises.filter { it.name.lowercase().contains(q) || it.muscle.label.lowercase().contains(q) }
+            exercises.filter { it.name.lowercase().contains(q) || it.primaryMuscles.any { m -> m.label.lowercase().contains(q) } }
         }
         val rows = filtered.map { ex -> PickerRowData(ex, PickerInitials.of(ex.name), ex.id in pickedIds) }
         val isReplace = replaceIndex >= 0

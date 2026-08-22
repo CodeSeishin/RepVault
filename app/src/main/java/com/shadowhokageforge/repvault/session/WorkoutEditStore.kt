@@ -40,6 +40,9 @@ class WorkoutEditStore {
     fun moveDown(index: Int) = mutate { swap(it, index, index + 1) }
 
     fun addSet(index: Int) = mutateExercise(index) { it.copy(sets = it.sets + WorkoutSet()) }
+    fun removeSet(index: Int, setIndex: Int) = mutateExercise(index) { ex ->
+        ex.copy(sets = ex.sets.filterIndexed { i, _ -> i != setIndex })
+    }
 
     fun updateField(index: Int, setIndex: Int, valueA: String? = null, valueB: String? = null, rpe: String? = null) =
         mutateSet(index, setIndex) { it.copy(valueA = valueA ?: it.valueA, valueB = valueB ?: it.valueB, rpe = rpe ?: it.rpe) }

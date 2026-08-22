@@ -101,7 +101,7 @@ private fun WorkoutExercise.toDetailData(unit: WeightUnit): DetailExerciseData {
         val oneRm = OneRepMax.estimateLabel(type, set, unit) ?: "—"
         DetailSetRow(tag = tag, status = set.status, normalNumber = normalCounter, value = value, meta = oneRm, isPr = set.personalRecord)
     }
-    return DetailExerciseData(name = name, muscle = muscle.label, columnHeader = columnHeader, rows = rows)
+    return DetailExerciseData(name = name, muscle = muscles.joinToString(", ") { it.label }, columnHeader = columnHeader, rows = rows)
 }
 
 private fun setValueLabel(type: ExerciseType, set: WorkoutSet, unit: WeightUnit): String {

@@ -41,7 +41,7 @@ data class WorkoutExercise(
     val key: String,
     val exerciseId: Long,
     val name: String,
-    val muscle: MuscleGroup,
+    val muscles: List<MuscleGroup>,
     val type: ExerciseType,
     val note: String = "",
     val restSeconds: Int = DEFAULT_REST_SECONDS,

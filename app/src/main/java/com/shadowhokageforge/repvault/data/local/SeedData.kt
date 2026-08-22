@@ -22,7 +22,7 @@ object SeedData {
 
     private fun ex(
         id: Long, name: String, muscle: MuscleGroup, type: ExerciseType,
-    ) = Exercise(id = id, name = name, muscle = muscle, type = type)
+    ) = Exercise(id = id, name = name, primaryMuscles = listOf(muscle), type = type)
 
     val exercises: List<Exercise> = listOf(
         ex(1, "Bench Press (Barbell)", MuscleGroup.CHEST, ExerciseType.WEIGHTS),
@@ -80,7 +80,7 @@ object SeedData {
         key = "seed-$exerciseId-${sets.hashCode()}",
         exerciseId = exerciseId,
         name = name(exerciseId),
-        muscle = byId.getValue(exerciseId).muscle,
+        muscles = byId.getValue(exerciseId).primaryMuscles,
         type = byId.getValue(exerciseId).type,
         sets = sets,
     )

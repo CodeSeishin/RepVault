@@ -50,11 +50,14 @@ class WorkoutViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), WorkoutUiState())
 
+    /** No-ops if a session is already active - resumes it instead of clobbering it (issue #4). */
     fun startEmpty() {
+        if (activeWorkoutStore.session.value != null) return
         activeWorkoutStore.startEmpty()
     }
 
     fun startRoutine(routineId: String) {
+        if (activeWorkoutStore.session.value != null) return
         val resolved = resolvedRoutines.value.firstOrNull { it.routine.id == routineId } ?: return
         val exercises = resolved.resolved.map { (exercise, config) -> mkWorkoutExercise(exercise, config) }
         activeWorkoutStore.startRoutine(resolved.routine.name, exercises)

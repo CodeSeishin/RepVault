@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
         WorkoutSetEntity::class,
         ActiveSessionEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class RepVaultDatabase : RoomDatabase() {
@@ -45,6 +45,19 @@ abstract class RepVaultDatabase : RoomDatabase() {
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)
+                        reseed()
+                    }
+
+                    // Room calls this instead of onCreate when fallbackToDestructiveMigration
+                    // wipes an *existing* database on a version bump (issue #2) - onCreate only
+                    // fires for a database file that didn't exist before. Without this override
+                    // a schema bump silently emptied the seeded exercise/routine library.
+                    override fun onDestructiveMigration(db: SupportSQLiteDatabase) {
+                        super.onDestructiveMigration(db)
+                        reseed()
+                    }
+
+                    private fun reseed() {
                         CoroutineScope(Dispatchers.IO).launch {
                             instance?.let { seed(it) }
                         }

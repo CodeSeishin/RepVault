@@ -64,6 +64,7 @@ class EditWorkoutViewModel(
     fun moveDown(index: Int) = workoutEditStore.moveDown(index)
     fun removeExercise(index: Int) = workoutEditStore.removeAt(index)
     fun addSet(index: Int) = workoutEditStore.addSet(index)
+    fun removeSet(index: Int, setIndex: Int) = workoutEditStore.removeSet(index, setIndex)
     fun updateField(index: Int, setIndex: Int, a: String? = null, b: String? = null, rpe: String? = null) =
         workoutEditStore.updateField(index, setIndex, a, b, rpe)
     fun cycleStatus(index: Int, setIndex: Int) = workoutEditStore.cycleStatus(index, setIndex)

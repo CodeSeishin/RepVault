@@ -11,7 +11,7 @@ import org.junit.Test
 class MuscleSplitCalculatorTest {
 
     private fun chest(name: String, weight: String, reps: String) = WorkoutExercise(
-        key = name, exerciseId = 1, name = name, muscle = MuscleGroup.CHEST, type = ExerciseType.WEIGHTS,
+        key = name, exerciseId = 1, name = name, muscles = listOf(MuscleGroup.CHEST), type = ExerciseType.WEIGHTS,
         sets = listOf(WorkoutSet(valueA = weight, valueB = reps)),
     )
 
@@ -32,11 +32,11 @@ class MuscleSplitCalculatorTest {
     @Test
     fun `weights the split by effort, not equal buckets`() {
         val heavy = WorkoutExercise(
-            key = "heavy", exerciseId = 1, name = "Squat", muscle = MuscleGroup.QUADRICEPS, type = ExerciseType.WEIGHTS,
+            key = "heavy", exerciseId = 1, name = "Squat", muscles = listOf(MuscleGroup.QUADRICEPS), type = ExerciseType.WEIGHTS,
             sets = listOf(WorkoutSet(valueA = "100", valueB = "10")), // 1000
         )
         val light = WorkoutExercise(
-            key = "light", exerciseId = 2, name = "Calf Raise", muscle = MuscleGroup.CALVES, type = ExerciseType.WEIGHTS,
+            key = "light", exerciseId = 2, name = "Calf Raise", muscles = listOf(MuscleGroup.CALVES), type = ExerciseType.WEIGHTS,
             sets = listOf(WorkoutSet(valueA = "20", valueB = "10")), // 200
         )
         val slices = MuscleSplitCalculator.compute(listOf(heavy, light)).associateBy { it.muscle }
@@ -46,11 +46,11 @@ class MuscleSplitCalculatorTest {
     @Test
     fun `falls back to equal split when no exercise has quantifiable effort`() {
         val duration = WorkoutExercise(
-            key = "d", exerciseId = 1, name = "Plank", muscle = MuscleGroup.ABDOMINALS, type = ExerciseType.DURATION,
+            key = "d", exerciseId = 1, name = "Plank", muscles = listOf(MuscleGroup.ABDOMINALS), type = ExerciseType.DURATION,
             sets = listOf(WorkoutSet(valueB = "")),
         )
         val other = WorkoutExercise(
-            key = "o", exerciseId = 2, name = "Stretch", muscle = MuscleGroup.OTHER, type = ExerciseType.DURATION,
+            key = "o", exerciseId = 2, name = "Stretch", muscles = listOf(MuscleGroup.OTHER), type = ExerciseType.DURATION,
             sets = listOf(WorkoutSet(valueB = "")),
         )
         val slices = MuscleSplitCalculator.compute(listOf(duration, other))
@@ -63,7 +63,7 @@ class MuscleSplitCalculatorTest {
         val exercises = listOf(
             chest("Bench", "80", "8"),
             WorkoutExercise(
-                key = "b", exerciseId = 5, name = "Pull Up", muscle = MuscleGroup.LATS, type = ExerciseType.BODYWEIGHT,
+                key = "b", exerciseId = 5, name = "Pull Up", muscles = listOf(MuscleGroup.LATS), type = ExerciseType.BODYWEIGHT,
                 sets = listOf(WorkoutSet(valueB = "10")),
             ),
         )

@@ -26,7 +26,7 @@ class ChartDataGeneratorTest {
         durationSeconds = 3600,
         exercises = listOf(
             WorkoutExercise(
-                key = "k", exerciseId = 1, name = "Bench Press", muscle = MuscleGroup.CHEST, type = ExerciseType.WEIGHTS,
+                key = "k", exerciseId = 1, name = "Bench Press", muscles = listOf(MuscleGroup.CHEST), type = ExerciseType.WEIGHTS,
                 sets = listOf(WorkoutSet(valueA = volumeKg.toString(), valueB = "1", completed = true)),
             ),
         ),

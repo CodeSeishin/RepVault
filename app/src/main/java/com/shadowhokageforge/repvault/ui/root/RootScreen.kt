@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.shadowhokageforge.repvault.domain.model.RootTab
 import com.shadowhokageforge.repvault.ui.components.RepVaultBottomNav
@@ -28,6 +29,7 @@ fun RootRoute(
                 RootTab.WORKOUT -> WorkoutRoute(onStartWorkout = onStartWorkout, onOpenRoutineEditor = onOpenRoutineEditor)
                 RootTab.PROFILE -> ProfileRoute()
             }
+            ActiveSessionBannerRoute(onResume = onStartWorkout, modifier = Modifier.align(Alignment.BottomCenter))
         }
         RepVaultBottomNav(selected = selectedTab, onSelect = onSelectedTabChange)
     }

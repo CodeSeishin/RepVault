@@ -15,11 +15,11 @@ import kotlinx.coroutines.flow.asStateFlow
 data class NewExerciseUiState(
     val name: String = "",
     val equipment: Equipment = Equipment.NONE,
-    val primary: MuscleGroup = MuscleGroup.CHEST,
-    val secondary: MuscleGroup? = null,
+    val primaryMuscles: Set<MuscleGroup> = emptySet(),
+    val secondaryMuscles: Set<MuscleGroup> = emptySet(),
     val type: ExerciseDisplayType = ExerciseDisplayType.WEIGHTS_REPS,
 ) {
-    val createEnabled: Boolean get() = name.trim().isNotEmpty()
+    val createEnabled: Boolean get() = name.trim().isNotEmpty() && primaryMuscles.isNotEmpty()
 }
 
 class NewExerciseViewModel(
@@ -32,28 +32,43 @@ class NewExerciseViewModel(
 
     fun setName(name: String) { _state.value = _state.value.copy(name = name) }
     fun setEquipment(equipment: Equipment) { _state.value = _state.value.copy(equipment = equipment) }
-    fun setPrimary(muscle: MuscleGroup) { _state.value = _state.value.copy(primary = muscle) }
-    fun setSecondary(muscle: MuscleGroup?) { _state.value = _state.value.copy(secondary = muscle) }
+
+    /** Toggles [muscle] in/out of the multi-select primary set (issue #3). */
+    fun togglePrimary(muscle: MuscleGroup) {
+        val current = _state.value.primaryMuscles
+        _state.value = _state.value.copy(primaryMuscles = if (muscle in current) current - muscle else current + muscle)
+    }
+
+    /** Toggles [muscle] in/out of the multi-select secondary set; null clears the whole set. */
+    fun toggleSecondary(muscle: MuscleGroup?) {
+        if (muscle == null) {
+            _state.value = _state.value.copy(secondaryMuscles = emptySet())
+            return
+        }
+        val current = _state.value.secondaryMuscles
+        _state.value = _state.value.copy(secondaryMuscles = if (muscle in current) current - muscle else current + muscle)
+    }
+
     fun setType(type: ExerciseDisplayType) { _state.value = _state.value.copy(type = type) }
 
     /** Returns true if the exercise was created and the caller should navigate back to the picker. */
     suspend fun create(): Boolean {
         val current = _state.value
         val trimmed = current.name.trim()
-        if (trimmed.isEmpty()) return false
+        if (trimmed.isEmpty() || current.primaryMuscles.isEmpty()) return false
         val id = exerciseRepository.addCustom(
             Exercise(
                 id = 0,
                 name = trimmed,
-                muscle = current.primary,
-                secondaryMuscle = current.secondary,
+                primaryMuscles = current.primaryMuscles.toList(),
+                secondaryMuscles = current.secondaryMuscles.toList(),
                 equipment = current.equipment,
                 type = current.type.internalType,
                 isCustom = true,
             ),
         )
         pendingPickerSelection.set(id)
-        _state.value = current.copy(name = "")
+        _state.value = current.copy(name = "", primaryMuscles = emptySet(), secondaryMuscles = emptySet())
         return true
     }
 }

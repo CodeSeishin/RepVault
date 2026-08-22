@@ -38,7 +38,7 @@ class RepVaultDatabaseTest {
     fun addCustom_exercise_is_returned_by_observeAll() = runBlocking {
         val id = db.exerciseDao().insert(
             Exercise(
-                id = 0, name = "Cable Crunch", muscle = MuscleGroup.ABDOMINALS,
+                id = 0, name = "Cable Crunch", primaryMuscles = listOf(MuscleGroup.ABDOMINALS),
                 equipment = Equipment.MACHINE, type = ExerciseType.WEIGHTS, isCustom = true,
             ).toEntity(),
         )
@@ -73,7 +73,7 @@ class RepVaultDatabaseTest {
             listOf(
                 WorkoutExerciseEntity(
                     key = "k1", workoutId = "w1", exerciseId = 1, name = "Bench Press (Barbell)",
-                    muscle = "CHEST", type = "WEIGHTS", note = "", restSeconds = 90,
+                    muscles = "CHEST", type = "WEIGHTS", note = "", restSeconds = 90,
                     repRangeEnabled = false, position = 0,
                 ),
             ),

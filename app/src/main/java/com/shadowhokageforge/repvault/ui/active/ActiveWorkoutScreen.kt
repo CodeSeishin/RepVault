@@ -53,6 +53,7 @@ fun ActiveWorkoutRoute(
         onMoveDown = viewModel::moveDown,
         onRemoveExercise = viewModel::removeExercise,
         onAddSet = viewModel::addSet,
+        onRemoveSet = viewModel::removeSet,
         onFieldChange = viewModel::updateField,
         onCycleStatus = viewModel::cycleStatus,
         onToggleDone = viewModel::toggleDone,
@@ -71,6 +72,7 @@ fun ActiveWorkoutScreen(
     onMoveDown: (Int) -> Unit,
     onRemoveExercise: (Int) -> Unit,
     onAddSet: (Int) -> Unit,
+    onRemoveSet: (Int, Int) -> Unit,
     onFieldChange: (Int, Int, String?, String?, String?) -> Unit,
     onCycleStatus: (Int, Int) -> Unit,
     onToggleDone: (Int, Int) -> Unit,
@@ -121,7 +123,7 @@ fun ActiveWorkoutScreen(
             itemsIndexed(state.exercises) { index, exercise ->
                 WorkoutExerciseCard(
                     name = exercise.name,
-                    muscle = exercise.muscle.label,
+                    muscle = exercise.muscles.joinToString(", ") { it.label },
                     menuActions = listOf(
                         MenuAction("Move up") { onMoveUp(index) },
                         MenuAction("Move down") { onMoveDown(index) },
@@ -142,6 +144,7 @@ fun ActiveWorkoutScreen(
                             mode = SetTableMode.ACTIVE,
                             onCycleStatus = { setIndex -> onCycleStatus(index, setIndex) },
                             onFieldChange = { setIndex, a, b, rpe -> onFieldChange(index, setIndex, a, b, rpe) },
+                            onRemoveSet = { setIndex -> onRemoveSet(index, setIndex) },
                             onToggleDone = { setIndex -> onToggleDone(index, setIndex) },
                         )
                     },

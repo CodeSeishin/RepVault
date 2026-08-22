@@ -74,9 +74,12 @@ enum class Equipment(val label: String) {
 data class Exercise(
     val id: Long,
     val name: String,
-    val muscle: MuscleGroup,
-    val secondaryMuscle: MuscleGroup? = null,
+    val primaryMuscles: List<MuscleGroup>,
+    val secondaryMuscles: List<MuscleGroup> = emptyList(),
     val equipment: Equipment = Equipment.NONE,
     val type: ExerciseType,
     val isCustom: Boolean = false,
 )
+
+/** Multiple muscles are shown comma-joined everywhere a single label used to appear (issue #3). */
+fun List<MuscleGroup>.labelJoined(): String = joinToString(", ") { it.label }

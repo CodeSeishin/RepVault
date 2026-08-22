@@ -44,8 +44,8 @@ fun NewExerciseRoute(onBack: () -> Unit, onCreated: () -> Unit) {
         onBack = onBack,
         onNameChange = viewModel::setName,
         onEquipmentChange = viewModel::setEquipment,
-        onPrimaryChange = viewModel::setPrimary,
-        onSecondaryChange = viewModel::setSecondary,
+        onPrimaryToggle = viewModel::togglePrimary,
+        onSecondaryToggle = viewModel::toggleSecondary,
         onTypeChange = viewModel::setType,
         onCreate = { scope.launch { if (viewModel.create()) onCreated() } },
     )
@@ -57,8 +57,8 @@ fun NewExerciseScreen(
     onBack: () -> Unit,
     onNameChange: (String) -> Unit,
     onEquipmentChange: (Equipment) -> Unit,
-    onPrimaryChange: (MuscleGroup) -> Unit,
-    onSecondaryChange: (MuscleGroup?) -> Unit,
+    onPrimaryToggle: (MuscleGroup) -> Unit,
+    onSecondaryToggle: (MuscleGroup?) -> Unit,
     onTypeChange: (ExerciseDisplayType) -> Unit,
     onCreate: () -> Unit,
 ) {
@@ -95,7 +95,7 @@ fun NewExerciseScreen(
                     SectionLabel(text = "Primary Muscle Group", modifier = Modifier.padding(bottom = 9.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         MuscleGroup.entries.forEach { m ->
-                            CompactChip(text = m.label, selected = state.primary == m, onClick = { onPrimaryChange(m) })
+                            CompactChip(text = m.label, selected = m in state.primaryMuscles, onClick = { onPrimaryToggle(m) })
                         }
                     }
                 }
@@ -104,9 +104,9 @@ fun NewExerciseScreen(
                 Column {
                     SectionLabel(text = "Secondary Muscle Group", modifier = Modifier.padding(bottom = 9.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        CompactChip(text = "None", selected = state.secondary == null, onClick = { onSecondaryChange(null) })
+                        CompactChip(text = "None", selected = state.secondaryMuscles.isEmpty(), onClick = { onSecondaryToggle(null) })
                         MuscleGroup.entries.forEach { m ->
-                            CompactChip(text = m.label, selected = state.secondary == m, onClick = { onSecondaryChange(m) })
+                            CompactChip(text = m.label, selected = m in state.secondaryMuscles, onClick = { onSecondaryToggle(m) })
                         }
                     }
                 }

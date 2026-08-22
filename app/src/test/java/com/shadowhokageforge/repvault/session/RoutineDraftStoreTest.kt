@@ -13,9 +13,9 @@ class RoutineDraftStoreTest {
 
     private lateinit var store: RoutineDraftStore
 
-    private val bench = Exercise(1, "Bench Press (Barbell)", MuscleGroup.CHEST, type = ExerciseType.WEIGHTS)
-    private val squat = Exercise(2, "Back Squat (Barbell)", MuscleGroup.QUADRICEPS, type = ExerciseType.WEIGHTS)
-    private val row = Exercise(3, "Barbell Row", MuscleGroup.UPPER_BACK, type = ExerciseType.WEIGHTS)
+    private val bench = Exercise(1, "Bench Press (Barbell)", listOf(MuscleGroup.CHEST), type = ExerciseType.WEIGHTS)
+    private val squat = Exercise(2, "Back Squat (Barbell)", listOf(MuscleGroup.QUADRICEPS), type = ExerciseType.WEIGHTS)
+    private val row = Exercise(3, "Barbell Row", listOf(MuscleGroup.UPPER_BACK), type = ExerciseType.WEIGHTS)
 
     @Before
     fun setUp() {

@@ -15,11 +15,15 @@ import kotlinx.serialization.json.Json
 
 private val json = Json { ignoreUnknownKeys = true }
 
+private fun joinMuscles(muscles: List<MuscleGroup>): String = muscles.joinToString(",") { it.name }
+private fun splitMuscles(value: String): List<MuscleGroup> =
+    if (value.isBlank()) emptyList() else value.split(",").map { MuscleGroup.valueOf(it) }
+
 fun ExerciseEntity.toDomain(): Exercise = Exercise(
     id = id,
     name = name,
-    muscle = MuscleGroup.valueOf(muscle),
-    secondaryMuscle = secondaryMuscle?.let { MuscleGroup.valueOf(it) },
+    primaryMuscles = splitMuscles(primaryMuscles),
+    secondaryMuscles = splitMuscles(secondaryMuscles),
     equipment = Equipment.valueOf(equipment),
     type = ExerciseType.valueOf(type),
     isCustom = isCustom,
@@ -28,8 +32,8 @@ fun ExerciseEntity.toDomain(): Exercise = Exercise(
 fun Exercise.toEntity(): ExerciseEntity = ExerciseEntity(
     id = id,
     name = name,
-    muscle = muscle.name,
-    secondaryMuscle = secondaryMuscle?.name,
+    primaryMuscles = joinMuscles(primaryMuscles),
+    secondaryMuscles = joinMuscles(secondaryMuscles),
     equipment = equipment.name,
     type = type.name,
     isCustom = isCustom,
@@ -88,7 +92,7 @@ fun WorkoutExerciseEntity.toDomain(sets: List<WorkoutSet>): WorkoutExercise = Wo
     key = key,
     exerciseId = exerciseId,
     name = name,
-    muscle = MuscleGroup.valueOf(muscle),
+    muscles = splitMuscles(muscles),
     type = ExerciseType.valueOf(type),
     note = note,
     restSeconds = restSeconds,
@@ -103,7 +107,7 @@ fun WorkoutExercise.toEntity(workoutId: String, position: Int): WorkoutExerciseE
     workoutId = workoutId,
     exerciseId = exerciseId,
     name = name,
-    muscle = muscle.name,
+    muscles = joinMuscles(muscles),
     type = type.name,
     note = note,
     restSeconds = restSeconds,

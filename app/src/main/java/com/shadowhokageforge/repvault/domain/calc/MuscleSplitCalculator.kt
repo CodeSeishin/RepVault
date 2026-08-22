@@ -27,7 +27,9 @@ object MuscleSplitCalculator {
         val effortByMuscle = LinkedHashMap<MuscleGroup, Double>()
         for (exercise in exercises) {
             val effort = exercise.sets.sumOf { set -> setEffort(exercise.type, set.valueA, set.valueB) }
-            effortByMuscle[exercise.muscle] = (effortByMuscle[exercise.muscle] ?: 0.0) + effort
+            val muscles = exercise.muscles.ifEmpty { listOf(MuscleGroup.OTHER) }
+            val share = effort / muscles.size
+            muscles.forEach { m -> effortByMuscle[m] = (effortByMuscle[m] ?: 0.0) + share }
         }
 
         val totalEffort = effortByMuscle.values.sum()

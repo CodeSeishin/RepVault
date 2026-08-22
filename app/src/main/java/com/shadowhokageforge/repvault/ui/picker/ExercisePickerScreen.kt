@@ -143,7 +143,8 @@ private fun PickerRow(row: PickerRowData, onClick: () -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val muscleLine = if (row.exercise.isCustom) "CUSTOM · ${row.exercise.muscle.label.uppercase()}" else row.exercise.muscle.label.uppercase()
+            val muscleLabel = row.exercise.primaryMuscles.joinToString(", ") { it.label }.uppercase()
+            val muscleLine = if (row.exercise.isCustom) "CUSTOM · $muscleLabel" else muscleLabel
             Text(
                 text = muscleLine,
                 style = RepVaultTheme.typography.monoLabel.copy(fontSize = androidx.compose.ui.unit.TextUnit(10.5f, androidx.compose.ui.unit.TextUnitType.Sp)),

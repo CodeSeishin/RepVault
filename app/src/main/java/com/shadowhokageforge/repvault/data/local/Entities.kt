@@ -9,8 +9,9 @@ import androidx.room.PrimaryKey
 data class ExerciseEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
-    val muscle: String,
-    val secondaryMuscle: String?,
+    /** Comma-joined [MuscleGroup] names - multi-select (issue #3). */
+    val primaryMuscles: String,
+    val secondaryMuscles: String,
     val equipment: String,
     val type: String,
     val isCustom: Boolean,
@@ -53,7 +54,8 @@ data class WorkoutExerciseEntity(
     val workoutId: String,
     val exerciseId: Long,
     val name: String,
-    val muscle: String,
+    /** Comma-joined [MuscleGroup] names - multi-select (issue #3). */
+    val muscles: String,
     val type: String,
     val note: String,
     val restSeconds: Int,
