@@ -1,0 +1,22 @@
+package com.shadowhokageforge.hevyclone.ui.navigation
+
+import com.shadowhokageforge.hevyclone.domain.model.PickerTarget
+import kotlinx.serialization.Serializable
+
+@Serializable
+data object Root
+
+@Serializable
+data class WorkoutDetail(val workoutId: String)
+
+@Serializable
+data class RoutineEditor(val routineId: String? = null)
+
+@Serializable
+data object ActiveWorkout
+
+@Serializable
+data class ExercisePicker(val target: PickerTarget, val replaceIndex: Int = -1)
+
+@Serializable
+data object NewExercise
