@@ -7,4 +7,13 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+
+    <!-- Launch screen shown while the app cold-starts, before RepVaultApp() composes -
+         the icon layer reuses the adaptive launcher foreground so the mark never crops
+         (the SplashScreen API sizes/centers it itself, unlike a raw full-bleed bitmap). -->
+    <style name="Theme.RepVault.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.RepVault</item>
+    </style>
 </resources>
