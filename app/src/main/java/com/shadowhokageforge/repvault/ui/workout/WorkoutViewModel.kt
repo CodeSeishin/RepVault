@@ -15,12 +15,18 @@ import com.shadowhokageforge.repvault.session.mkWorkoutExercise
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class RoutineCardData(val id: String, val name: String, val exerciseSummary: String)
-data class WorkoutUiState(val routines: List<RoutineCardData> = emptyList())
+data class WorkoutUiState(
+    val routines: List<RoutineCardData> = emptyList(),
+    /** False until the active session has finished its (async) cold-start restore - disabled here
+     * as a UX nicety, not the real guard, since the buttons resolve to enabled near-instantly. */
+    val startButtonsEnabled: Boolean = false,
+)
 
 private data class ResolvedRoutine(val routine: WorkoutRoutine, val resolved: List<Pair<Exercise, RoutineExerciseConfig>>)
 
@@ -42,25 +48,37 @@ class WorkoutViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val state: StateFlow<WorkoutUiState> = resolvedRoutines.map { list ->
+    val state: StateFlow<WorkoutUiState> = combine(
+        resolvedRoutines,
+        activeWorkoutStore.isRestored,
+    ) { list, restored ->
         WorkoutUiState(
             routines = list.map {
                 RoutineCardData(it.routine.id, it.routine.name, it.resolved.joinToString(" · ") { (e, _) -> e.name })
             },
+            startButtonsEnabled = restored,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), WorkoutUiState())
 
-    /** No-ops if a session is already active - resumes it instead of clobbering it (issue #4). */
+    /** No-ops if a session is already active - resumes it instead of clobbering it (issue #4).
+     * Awaits [ActiveWorkoutStore.isRestored] first so a fast tap right after cold start can't race
+     * past this guard before the persisted session has finished loading (issue #8). */
     fun startEmpty() {
-        if (activeWorkoutStore.session.value != null) return
-        activeWorkoutStore.startEmpty()
+        viewModelScope.launch {
+            activeWorkoutStore.isRestored.first { it }
+            if (activeWorkoutStore.session.value != null) return@launch
+            activeWorkoutStore.startEmpty()
+        }
     }
 
     fun startRoutine(routineId: String) {
-        if (activeWorkoutStore.session.value != null) return
-        val resolved = resolvedRoutines.value.firstOrNull { it.routine.id == routineId } ?: return
-        val exercises = resolved.resolved.map { (exercise, config) -> mkWorkoutExercise(exercise, config) }
-        activeWorkoutStore.startRoutine(resolved.routine.name, exercises)
+        viewModelScope.launch {
+            activeWorkoutStore.isRestored.first { it }
+            if (activeWorkoutStore.session.value != null) return@launch
+            val resolved = resolvedRoutines.value.firstOrNull { it.routine.id == routineId } ?: return@launch
+            val exercises = resolved.resolved.map { (exercise, config) -> mkWorkoutExercise(exercise, config) }
+            activeWorkoutStore.startRoutine(resolved.routine.name, exercises)
+        }
     }
 
     fun newRoutine() {

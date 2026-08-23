@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -59,6 +60,7 @@ fun ActiveWorkoutRoute(
     val viewModel = appViewModel { it.activeWorkoutViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showIncompleteSetsDialog by remember { mutableStateOf(false) }
+    var showEditTimerDialog by remember { mutableStateOf(false) }
 
     // Requested lazily on first rest-timer start, never at launch - if denied, the in-app
     // countdown and bell still work, only the background notification is lost (plan §3).
@@ -90,6 +92,7 @@ fun ActiveWorkoutRoute(
         onToggleDone = viewModel::toggleDone,
         onCycleRest = viewModel::cycleRest,
         onSkipRestTimer = viewModel::skipRestTimer,
+        onTimerClick = { showEditTimerDialog = true },
     )
     if (showIncompleteSetsDialog) {
         IncompleteSetsDialog(
@@ -99,6 +102,16 @@ fun ActiveWorkoutRoute(
                 showIncompleteSetsDialog = false
                 onNavigateToFinish()
             },
+        )
+    }
+    if (showEditTimerDialog) {
+        EditTimerDialog(
+            timerLabel = state.timerLabel,
+            isPaused = state.isPaused,
+            onPause = viewModel::pauseTimer,
+            onResume = viewModel::resumeTimer,
+            onSetElapsedSeconds = viewModel::setElapsedSeconds,
+            onDismiss = { showEditTimerDialog = false },
         )
     }
 }
@@ -144,6 +157,7 @@ fun ActiveWorkoutScreen(
     onToggleDone: (Int, Int) -> Unit,
     onCycleRest: (Int) -> Unit,
     onSkipRestTimer: () -> Unit,
+    onTimerClick: () -> Unit,
 ) {
     val colors = RepVaultTheme.colors
     Column(modifier = Modifier.fillMaxSize().background(colors.appSurface)) {
@@ -153,14 +167,21 @@ fun ActiveWorkoutScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column {
+                Column(
+                    modifier = Modifier
+                        .clickable(onClick = onTimerClick)
+                        .semantics { contentDescription = "Workout timer, ${state.timerLabel}${if (state.isPaused) ", paused" else ""}, tap to edit" },
+                ) {
                     Text(text = state.title.uppercase(), style = RepVaultTheme.typography.monoLabel, color = colors.textMuted)
                     Text(
                         text = state.timerLabel,
                         style = RepVaultTheme.typography.monoTimer,
-                        color = colors.accent,
+                        color = if (state.isPaused) colors.textMuted else colors.accent,
                         modifier = Modifier.padding(top = 1.dp),
                     )
+                    if (state.isPaused) {
+                        Text(text = "Paused", style = RepVaultTheme.typography.monoLabel, color = colors.textMuted)
+                    }
                 }
                 if (state.restTimerSecondsRemaining != null) {
                     RestTimerPill(secondsRemaining = state.restTimerSecondsRemaining, onSkip = onSkipRestTimer)
@@ -176,7 +197,7 @@ fun ActiveWorkoutScreen(
             }
         }
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().imePadding(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 26.dp),
             verticalArrangement = Arrangement.spacedBy(13.dp),
         ) {

@@ -117,18 +117,25 @@ class RestTimerService : Service() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
+    /** [MediaPlayer.create] prepares the player before attributes can be set, so the ALARM-stream
+     * binding never reliably takes effect - build manually and set attributes before prepare(). */
     private fun ringAndVibrate() {
         runCatching {
             mediaPlayer?.release()
-            mediaPlayer = MediaPlayer.create(this, R.raw.timer_bell)?.apply {
+            mediaPlayer = MediaPlayer().apply {
                 setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ALARM)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build(),
                 )
+                resources.openRawResourceFd(R.raw.timer_bell).use {
+                    setDataSource(it.fileDescriptor, it.startOffset, it.length)
+                }
+                setOnPreparedListener { it.start() }
                 setOnCompletionListener { it.release() }
-                start()
+                setOnErrorListener { mp, _, _ -> mp.release(); true }
+                prepareAsync()
             }
         }
         runCatching {

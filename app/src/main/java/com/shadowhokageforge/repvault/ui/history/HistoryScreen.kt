@@ -23,6 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +34,7 @@ import com.shadowhokageforge.repvault.ui.components.InitialsAvatar
 import com.shadowhokageforge.repvault.ui.components.MenuAction
 import com.shadowhokageforge.repvault.ui.components.MetricCellData
 import com.shadowhokageforge.repvault.ui.components.MetricRow
+import com.shadowhokageforge.repvault.ui.components.OverflowTriggerButton
 import com.shadowhokageforge.repvault.ui.components.PhotoPlaceholderStrip
 import com.shadowhokageforge.repvault.ui.components.StickyHeader
 import com.shadowhokageforge.repvault.ui.theme.RepVaultTheme
@@ -54,7 +57,7 @@ fun HistoryScreen(state: HistoryUiState, onWorkoutClick: (String) -> Unit, onDel
         StickyHeader(
             title = "History",
             subtitle = "${state.workoutCount} WORKOUTS · ${state.totalHours} H TOTAL",
-            trailing = { InitialsAvatar(initials = "AP", size = 38.dp) },
+            trailing = { InitialsAvatar(initials = state.initials, size = 38.dp) },
         )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -77,10 +80,12 @@ fun HistoryScreen(state: HistoryUiState, onWorkoutClick: (String) -> Unit, onDel
 @Composable
 private fun HistoryCard(card: HistoryCardData, onDetailClick: () -> Unit, onDelete: () -> Unit) {
     val colors = RepVaultTheme.colors
+    val density = LocalDensity.current
     var menuExpanded by remember { mutableStateOf(false) }
+    var cardWidth by remember { mutableStateOf(0.dp) }
     com.shadowhokageforge.repvault.ui.components.DarkCard(
         shape = RepVaultTheme.shapes.largeCard,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().onSizeChanged { cardWidth = with(density) { it.width.toDp() } },
     ) {
         Column {
             Row(
@@ -97,14 +102,7 @@ private fun HistoryCard(card: HistoryCardData, onDetailClick: () -> Unit, onDele
                     )
                 }
                 Box {
-                    Text(
-                        text = "···",
-                        style = RepVaultTheme.typography.buttonMed,
-                        color = colors.textMuted,
-                        modifier = Modifier
-                            .clickable { menuExpanded = true }
-                            .padding(horizontal = 4.dp, vertical = 2.dp),
-                    )
+                    OverflowTriggerButton(onClick = { menuExpanded = true })
                     ExerciseOverflowMenu(
                         expanded = menuExpanded,
                         onDismiss = { menuExpanded = false },
@@ -112,6 +110,7 @@ private fun HistoryCard(card: HistoryCardData, onDetailClick: () -> Unit, onDele
                             MenuAction("View details", onClick = onDetailClick),
                             MenuAction("Delete workout", destructive = true, onClick = onDelete),
                         ),
+                        anchorWidth = cardWidth,
                     )
                 }
             }

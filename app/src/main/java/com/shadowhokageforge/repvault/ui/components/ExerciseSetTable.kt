@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +39,7 @@ import com.shadowhokageforge.repvault.domain.model.isFilled
 import com.shadowhokageforge.repvault.domain.model.previousPrimaryLabel
 import com.shadowhokageforge.repvault.domain.model.supportsRepRange
 import com.shadowhokageforge.repvault.ui.theme.RepVaultTheme
+import kotlinx.coroutines.launch
 
 enum class SetTableMode { EDITOR, ACTIVE }
 
@@ -73,7 +75,7 @@ fun ExerciseSetTable(
     showRpe: Boolean = true,
 ) {
     val colors = RepVaultTheme.colors
-    val schema = type.fieldSchema(unit, repRangeEnabled = false)
+    val schema = type.fieldSchema(unit, repRangeEnabled = repRangeEnabled)
     val lastColumnWidth = if (mode == SetTableMode.EDITOR) 30.dp else 32.dp
     val columnGap = if (mode == SetTableMode.EDITOR) 7.dp else 6.dp
     val canToggleRepRange = mode == SetTableMode.EDITOR && onToggleRepRange != null && type.supportsRepRange()
@@ -271,17 +273,14 @@ private fun PreviousCell(line1: String?, rpe: String?, onClick: (() -> Unit)?, m
     }
 }
 
-/** Right-to-left swipe reveals a delete action and removes the set on full swipe (issue #1). */
+/** Right-to-left swipe reveals a "Remove" button that must be explicitly tapped - swiping alone
+ * never deletes the set (issue #10). Tapping the row while open closes it again without removing. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SwipeToDeleteSetRow(onRemove: () -> Unit, content: @Composable () -> Unit) {
     val colors = RepVaultTheme.colors
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) onRemove()
-            true
-        },
-    )
+    val scope = rememberCoroutineScope()
+    val dismissState = rememberSwipeToDismissBoxState(confirmValueChange = { true })
     SwipeToDismissBox(
         state = dismissState,
         enableDismissFromStartToEnd = false,
@@ -292,6 +291,7 @@ private fun SwipeToDeleteSetRow(onRemove: () -> Unit, content: @Composable () ->
                     .fillMaxSize()
                     .clip(RepVaultTheme.shapes.smallControl)
                     .background(colors.statusFailure)
+                    .clickable(onClick = onRemove)
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.CenterEnd,
             ) {
@@ -306,7 +306,14 @@ private fun SwipeToDeleteSetRow(onRemove: () -> Unit, content: @Composable () ->
     ) {
         // Opaque backing that slides with the content - without it, the red background shows
         // through the transparent gaps between fields (Row's Arrangement.spacedBy) even at rest.
-        Box(modifier = Modifier.fillMaxWidth().background(colors.cardSurface)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.cardSurface)
+                .clickable(enabled = dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
+                    scope.launch { dismissState.reset() }
+                },
+        ) {
             content()
         }
     }

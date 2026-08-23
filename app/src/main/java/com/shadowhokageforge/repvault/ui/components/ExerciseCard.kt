@@ -12,6 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.shadowhokageforge.repvault.ui.theme.RepVaultTheme
 
@@ -31,8 +33,12 @@ fun WorkoutExerciseCard(
     extraContent: (@Composable () -> Unit)? = null,
 ) {
     val colors = RepVaultTheme.colors
+    val density = LocalDensity.current
     var menuExpanded by remember { mutableStateOf(false) }
-    DarkCard(modifier = modifier.fillMaxWidth()) {
+    var cardWidth by remember { mutableStateOf(0.dp) }
+    DarkCard(
+        modifier = modifier.fillMaxWidth().onSizeChanged { cardWidth = with(density) { it.width.toDp() } },
+    ) {
         Column(modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 13.dp, bottom = 11.dp)) {
             Row(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -46,7 +52,12 @@ fun WorkoutExerciseCard(
                 }
                 Box {
                     OverflowTriggerButton(onClick = { menuExpanded = true })
-                    ExerciseOverflowMenu(expanded = menuExpanded, onDismiss = { menuExpanded = false }, actions = menuActions)
+                    ExerciseOverflowMenu(
+                        expanded = menuExpanded,
+                        onDismiss = { menuExpanded = false },
+                        actions = menuActions,
+                        anchorWidth = cardWidth,
+                    )
                 }
             }
             if (note != null && onNoteChange != null) {

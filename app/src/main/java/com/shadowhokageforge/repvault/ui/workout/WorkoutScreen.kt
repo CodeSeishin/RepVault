@@ -19,6 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shadowhokageforge.repvault.di.appViewModel
@@ -71,7 +73,7 @@ fun WorkoutScreen(
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
             item {
-                PrimaryButton(text = "Start Empty Workout", onClick = onStartEmpty, withGlow = true)
+                PrimaryButton(text = "Start Empty Workout", onClick = onStartEmpty, withGlow = true, enabled = state.startButtonsEnabled)
             }
             item {
                 AccentOutlineButton(text = "Exercises", onClick = onOpenExerciseLibrary)
@@ -92,6 +94,7 @@ fun WorkoutScreen(
                                 onEdit = { onEditRoutine(routine.id) },
                                 onStart = { onStartRoutine(routine.id) },
                                 onDelete = { onDeleteRoutine(routine.id) },
+                                startEnabled = state.startButtonsEnabled,
                             )
                         }
                     }
@@ -102,10 +105,12 @@ fun WorkoutScreen(
 }
 
 @Composable
-private fun RoutineCard(data: RoutineCardData, onEdit: () -> Unit, onStart: () -> Unit, onDelete: () -> Unit) {
+private fun RoutineCard(data: RoutineCardData, onEdit: () -> Unit, onStart: () -> Unit, onDelete: () -> Unit, startEnabled: Boolean) {
     val colors = RepVaultTheme.colors
+    val density = LocalDensity.current
     var menuExpanded by remember { mutableStateOf(false) }
-    DarkCard(modifier = Modifier.fillMaxWidth()) {
+    var cardWidth by remember { mutableStateOf(0.dp) }
+    DarkCard(modifier = Modifier.fillMaxWidth().onSizeChanged { cardWidth = with(density) { it.width.toDp() } }) {
         Column(modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(text = data.name, style = RepVaultTheme.typography.routineTitle, color = colors.textPrimary, modifier = Modifier.weight(1f))
@@ -118,6 +123,7 @@ private fun RoutineCard(data: RoutineCardData, onEdit: () -> Unit, onStart: () -
                             MenuAction("Edit routine", onClick = onEdit),
                             MenuAction("Delete routine", destructive = true, onClick = onDelete),
                         ),
+                        anchorWidth = cardWidth,
                     )
                 }
             }
@@ -129,7 +135,7 @@ private fun RoutineCard(data: RoutineCardData, onEdit: () -> Unit, onStart: () -
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
-            AccentOutlineButton(text = "Start Routine", onClick = onStart, modifier = Modifier.padding(top = 12.dp))
+            AccentOutlineButton(text = "Start Routine", onClick = onStart, modifier = Modifier.padding(top = 12.dp), enabled = startEnabled)
         }
     }
 }

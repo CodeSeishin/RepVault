@@ -3,6 +3,7 @@ package com.shadowhokageforge.repvault.ui.weighthistory
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +42,7 @@ import com.shadowhokageforge.repvault.ui.components.RangeTabs
 import com.shadowhokageforge.repvault.ui.components.SecondaryTopBar
 import com.shadowhokageforge.repvault.ui.components.SectionLabel
 import com.shadowhokageforge.repvault.ui.theme.RepVaultTheme
+import kotlinx.coroutines.launch
 
 @Composable
 fun WeightHistoryRoute(onBack: () -> Unit) {
@@ -137,16 +140,14 @@ fun WeightHistoryScreen(
     }
 }
 
+/** Right-to-left swipe reveals a "Delete" button that must be explicitly tapped - swiping alone
+ * never deletes the entry (issue #10). Tapping the row while open closes it again without deleting. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun WeightRow(entry: WeightEntryRow, onDelete: () -> Unit) {
     val colors = RepVaultTheme.colors
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) onDelete()
-            false
-        },
-    )
+    val scope = rememberCoroutineScope()
+    val dismissState = rememberSwipeToDismissBoxState(confirmValueChange = { true })
     SwipeToDismissBox(
         state = dismissState,
         enableDismissFromStartToEnd = false,
@@ -157,6 +158,7 @@ private fun WeightRow(entry: WeightEntryRow, onDelete: () -> Unit) {
                     .fillMaxSize()
                     .clip(RepVaultTheme.shapes.previewPanel)
                     .background(colors.statusFailure)
+                    .clickable(onClick = onDelete)
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.CenterEnd,
             ) {
@@ -171,7 +173,12 @@ private fun WeightRow(entry: WeightEntryRow, onDelete: () -> Unit) {
     ) {
         DarkCard(modifier = Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
+                        scope.launch { dismissState.reset() }
+                    }
+                    .padding(14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {

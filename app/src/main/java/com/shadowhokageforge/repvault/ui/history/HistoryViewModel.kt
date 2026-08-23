@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.shadowhokageforge.repvault.core.format.Formatters
 import com.shadowhokageforge.repvault.core.units.UnitConverter
 import com.shadowhokageforge.repvault.di.AppContainer
+import com.shadowhokageforge.repvault.domain.calc.PickerInitials
 import com.shadowhokageforge.repvault.domain.calc.VolumeCalculator
 import com.shadowhokageforge.repvault.domain.model.CompletedWorkout
 import com.shadowhokageforge.repvault.domain.repository.PreferencesRepository
+import com.shadowhokageforge.repvault.domain.repository.ProfileRepository
 import com.shadowhokageforge.repvault.domain.repository.WorkoutRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -35,11 +37,13 @@ data class HistoryUiState(
     val workoutCount: Int = 0,
     val totalHours: Int = 0,
     val cards: List<HistoryCardData> = emptyList(),
+    val initials: String = "",
 )
 
 class HistoryViewModel(
     private val workoutRepository: WorkoutRepository,
     preferencesRepository: PreferencesRepository,
+    profileRepository: ProfileRepository,
 ) : ViewModel() {
 
     fun deleteWorkout(id: String) {
@@ -49,12 +53,14 @@ class HistoryViewModel(
     val state: StateFlow<HistoryUiState> = combine(
         workoutRepository.observeHistory(),
         preferencesRepository.prefs,
-    ) { history, prefs ->
+        profileRepository.observe(),
+    ) { history, prefs, profile ->
         val cards = history.map { workout -> workout.toCardData(prefs.unit) }
         HistoryUiState(
             workoutCount = history.size,
             totalHours = (history.sumOf { it.durationSeconds } / 3600.0).let { Math.round(it).toInt() },
             cards = cards,
+            initials = profile?.name?.let { PickerInitials.of(it) }.orEmpty(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HistoryUiState())
 }
@@ -82,4 +88,4 @@ private fun CompletedWorkout.toCardData(unit: com.shadowhokageforge.repvault.cor
 }
 
 fun AppContainer.historyViewModel(): HistoryViewModel =
-    HistoryViewModel(workoutRepository, preferencesRepository)
+    HistoryViewModel(workoutRepository, preferencesRepository, profileRepository)

@@ -49,19 +49,33 @@ class SetFieldSchemaTest {
     }
 
     @Test
-    fun `rep range only applies to weights and bodyweight, and only shows as a placeholder`() {
-        // label stays REPS - the range is a template shown as a hint, not a value (issue #8)
+    fun `rep range only applies to weights and bodyweight, header switches to REP RANGE`() {
         val weights = ExerciseType.WEIGHTS.fieldSchema(WeightUnit.KG, repRangeEnabled = true, repRangeMin = "8", repRangeMax = "12")
-        assertEquals("REPS", weights.labelB)
+        assertEquals("REP RANGE", weights.labelB)
         assertEquals("8-12", weights.placeholderB)
 
         val bodyweight = ExerciseType.BODYWEIGHT.fieldSchema(WeightUnit.KG, repRangeEnabled = true, repRangeMin = "5", repRangeMax = "10")
-        assertEquals("REPS", bodyweight.labelB)
+        assertEquals("REP RANGE", bodyweight.labelB)
         assertEquals("5-10", bodyweight.placeholderB)
 
+        // DURATION doesn't support rep range - label/placeholder are unaffected by the flag.
         val duration = ExerciseType.DURATION.fieldSchema(WeightUnit.KG, repRangeEnabled = true, repRangeMin = "8", repRangeMax = "12")
         assertEquals("TIME", duration.labelB)
         assertEquals("0:00", duration.placeholderB)
+    }
+
+    @Test
+    fun `rep range label reverts to REPS as soon as it's disabled, even with min-max still set`() {
+        val schema = ExerciseType.WEIGHTS.fieldSchema(WeightUnit.KG, repRangeEnabled = false, repRangeMin = "8", repRangeMax = "12")
+        assertEquals("REPS", schema.labelB)
+        assertEquals("0", schema.placeholderB)
+    }
+
+    @Test
+    fun `rep range label switches to REP RANGE as soon as enabled, even before min-max are filled`() {
+        val schema = ExerciseType.WEIGHTS.fieldSchema(WeightUnit.KG, repRangeEnabled = true)
+        assertEquals("REP RANGE", schema.labelB)
+        assertEquals("0", schema.placeholderB)
     }
 
     @Test

@@ -32,6 +32,8 @@ data class ActiveWorkoutUiState(
     val previousSetsByExerciseId: Map<Long, List<WorkoutSet>> = emptyMap(),
     /** null when no rest is counting down - drives the header countdown pill (plan §3). */
     val restTimerSecondsRemaining: Int? = null,
+    /** True while the main elapsed clock is paused (issue #3) - independent of the rest timer. */
+    val isPaused: Boolean = false,
 ) {
     /** At least one completed set is required before a workout can be saved (issue #4). */
     val canFinish: Boolean get() = hasSession && completedSetCount > 0
@@ -74,6 +76,7 @@ class ActiveWorkoutViewModel(
                 exercises = session.exercises,
                 previousSetsByExerciseId = previousByExerciseId,
                 restTimerSecondsRemaining = (restPhase as? RestTimerPhase.Running)?.remainingSeconds,
+                isPaused = session.pausedAtEpochMillis != null,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ActiveWorkoutUiState())
@@ -94,6 +97,10 @@ class ActiveWorkoutViewModel(
     fun discard() = activeWorkoutStore.discard()
 
     fun skipRestTimer() = restTimerStore.skip()
+
+    fun pauseTimer() = activeWorkoutStore.pause()
+    fun resumeTimer() = activeWorkoutStore.resume()
+    fun setElapsedSeconds(seconds: Long) = activeWorkoutStore.setElapsedSeconds(seconds)
 }
 
 fun AppContainer.activeWorkoutViewModel(): ActiveWorkoutViewModel =

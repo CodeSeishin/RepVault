@@ -85,20 +85,23 @@ fun AccentOutlineButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = RepVaultTheme.colors
     val shape = RepVaultTheme.shapes.buttonSmall
+    val alpha = if (enabled) 1f else 0.4f
     Text(
         text = text,
         style = RepVaultTheme.typography.buttonMed,
-        color = colors.accent,
+        color = colors.accent.copy(alpha = colors.accent.alpha * alpha),
         textAlign = TextAlign.Center,
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
             .background(colors.elevatedSurface)
-            .border(BorderStroke(1.dp, colors.accentBorderSoft), shape)
-            .clickable(onClick = onClick)
+            .border(BorderStroke(1.dp, colors.accentBorderSoft.copy(alpha = colors.accentBorderSoft.alpha * alpha)), shape)
+            .then(if (!enabled) Modifier.semantics { disabled() } else Modifier)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 11.dp),
     )
 }

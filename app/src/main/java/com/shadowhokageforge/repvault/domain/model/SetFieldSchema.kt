@@ -49,8 +49,12 @@ fun ExerciseType.fieldSchema(
         )
     }
 
-    val rangeApplies = repRangeEnabled && supportsRepRange() && repRangeMin.isNotBlank() && repRangeMax.isNotBlank()
-    return if (rangeApplies) base.copy(placeholderB = "$repRangeMin-$repRangeMax") else base
+    val labelApplies = repRangeEnabled && supportsRepRange()
+    val rangeApplies = labelApplies && repRangeMin.isNotBlank() && repRangeMax.isNotBlank()
+    return base.copy(
+        labelB = if (labelApplies) "REP RANGE" else base.labelB,
+        placeholderB = if (rangeApplies) "$repRangeMin-$repRangeMax" else base.placeholderB,
+    )
 }
 
 /**

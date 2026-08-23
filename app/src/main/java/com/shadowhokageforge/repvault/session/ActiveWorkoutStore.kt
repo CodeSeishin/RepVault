@@ -3,6 +3,7 @@ package com.shadowhokageforge.repvault.session
 import com.shadowhokageforge.repvault.core.IdGenerator
 import com.shadowhokageforge.repvault.core.time.TimeSource
 import com.shadowhokageforge.repvault.domain.calc.PersonalRecordDetector
+import com.shadowhokageforge.repvault.domain.calc.TimeOfDayLabel
 import com.shadowhokageforge.repvault.domain.model.CompletedWorkout
 import com.shadowhokageforge.repvault.domain.model.Exercise
 import com.shadowhokageforge.repvault.domain.model.REST_TIMER_OPTIONS
@@ -19,6 +20,8 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.time.Instant
+import java.time.ZoneId
 
 @Serializable
 data class ActiveWorkoutSnapshot(
@@ -26,6 +29,10 @@ data class ActiveWorkoutSnapshot(
     val title: String,
     val startedAtEpochMillis: Long,
     val exercises: List<WorkoutExercise> = emptyList(),
+    /** Non-null while the elapsed clock is paused - epoch millis of the pause (issue #3). */
+    val pausedAtEpochMillis: Long? = null,
+    /** Total time spent paused across all past pause/resume cycles, folded out of elapsed time. */
+    val accumulatedPausedMillis: Long = 0,
 )
 
 /**
@@ -46,7 +53,11 @@ class ActiveWorkoutStore(
     private val _elapsedSeconds = MutableStateFlow(0L)
     val elapsedSeconds: StateFlow<Long> = _elapsedSeconds.asStateFlow()
 
-    private var restored = false
+    /** True once the persisted-session restore below has landed - callers must await this before
+     * treating [session] as authoritative, or a fast tap right after cold start can race past a
+     * "session already active" guard and clobber a not-yet-restored session (issue #8). */
+    private val _isRestored = MutableStateFlow(false)
+    val isRestored: StateFlow<Boolean> = _isRestored.asStateFlow()
 
     init {
         scope.launch {
@@ -56,7 +67,7 @@ class ActiveWorkoutStore(
                     .getOrNull()
                     ?.let { _session.value = it }
             }
-            restored = true
+            _isRestored.value = true
             tick()
         }
         scope.launch {
@@ -68,11 +79,16 @@ class ActiveWorkoutStore(
     }
 
     private fun tick() {
-        val started = _session.value?.startedAtEpochMillis ?: return
-        _elapsedSeconds.value = ((timeSource.nowEpochMillis() - started) / 1000).coerceAtLeast(0)
+        val session = _session.value ?: return
+        val effectiveNow = session.pausedAtEpochMillis ?: timeSource.nowEpochMillis()
+        val rawElapsedMillis = (effectiveNow - session.startedAtEpochMillis) - session.accumulatedPausedMillis
+        _elapsedSeconds.value = (rawElapsedMillis / 1000).coerceAtLeast(0)
     }
 
-    fun startEmpty() = start(title = "Quick Workout", exercises = emptyList())
+    fun startEmpty() {
+        val hour = Instant.ofEpochMilli(timeSource.nowEpochMillis()).atZone(ZoneId.systemDefault()).hour
+        start(title = TimeOfDayLabel.of(hour), exercises = emptyList())
+    }
 
     /** [exercises] are pre-built (via [mkWorkoutExercise]) so the routine's saved rest/note/rep-range
      * template travels into the session (plan §8 rep-range redesign). */
@@ -123,6 +139,43 @@ class ActiveWorkoutStore(
         if (willComplete && exercise.restSeconds > 0) {
             restTimerStore?.start(exercise.restSeconds)
         }
+    }
+
+    /** No-ops if already paused. */
+    fun pause() {
+        val current = _session.value ?: return
+        if (current.pausedAtEpochMillis != null) return
+        _session.value = current.copy(pausedAtEpochMillis = timeSource.nowEpochMillis())
+        persist()
+        tick()
+    }
+
+    /** No-ops if not paused. */
+    fun resume() {
+        val current = _session.value ?: return
+        val pausedAt = current.pausedAtEpochMillis ?: return
+        val pausedDuration = timeSource.nowEpochMillis() - pausedAt
+        _session.value = current.copy(
+            pausedAtEpochMillis = null,
+            accumulatedPausedMillis = current.accumulatedPausedMillis + pausedDuration,
+        )
+        persist()
+        tick()
+    }
+
+    /** Manually overrides elapsed time (edit-timer dialog, issue #3). Recomputes
+     * [ActiveWorkoutSnapshot.startedAtEpochMillis] so elapsed keeps being derived, not
+     * accumulated, afterward; only meaningful while paused - the session stays paused either way. */
+    fun setElapsedSeconds(newElapsedSeconds: Long) {
+        val current = _session.value ?: return
+        val anchorNow = current.pausedAtEpochMillis ?: timeSource.nowEpochMillis()
+        _session.value = current.copy(
+            startedAtEpochMillis = anchorNow - newElapsedSeconds * 1000,
+            accumulatedPausedMillis = 0,
+            pausedAtEpochMillis = anchorNow,
+        )
+        persist()
+        tick()
     }
 
     fun cycleRest(index: Int) = mutateExercise(index) { ex ->
