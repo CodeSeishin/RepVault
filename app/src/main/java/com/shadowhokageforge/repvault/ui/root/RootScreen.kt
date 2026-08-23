@@ -21,13 +21,20 @@ fun RootRoute(
     onWorkoutClick: (String) -> Unit,
     onStartWorkout: () -> Unit,
     onOpenRoutineEditor: (String?) -> Unit,
+    onOpenExerciseLibrary: () -> Unit,
+    onEditProfile: () -> Unit,
+    onOpenWeightHistory: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize().background(RepVaultTheme.colors.appSurface)) {
         Box(modifier = Modifier.weight(1f)) {
             when (selectedTab) {
                 RootTab.HISTORY -> HistoryRoute(onWorkoutClick = onWorkoutClick)
-                RootTab.WORKOUT -> WorkoutRoute(onStartWorkout = onStartWorkout, onOpenRoutineEditor = onOpenRoutineEditor)
-                RootTab.PROFILE -> ProfileRoute()
+                RootTab.WORKOUT -> WorkoutRoute(
+                    onStartWorkout = onStartWorkout,
+                    onOpenRoutineEditor = onOpenRoutineEditor,
+                    onOpenExerciseLibrary = onOpenExerciseLibrary,
+                )
+                RootTab.PROFILE -> ProfileRoute(onEditProfile = onEditProfile, onOpenWeightHistory = onOpenWeightHistory)
             }
             ActiveSessionBannerRoute(onResume = onStartWorkout, modifier = Modifier.align(Alignment.BottomCenter))
         }

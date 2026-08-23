@@ -84,3 +84,20 @@ data class ActiveSessionEntity(
     @PrimaryKey val id: Int = 0,
     val snapshotJson: String,
 )
+
+/** Single row, mirroring [ActiveSessionEntity] - the app has exactly one local profile (issue #2). */
+@Entity(tableName = "user_profile")
+data class UserProfileEntity(
+    @PrimaryKey val id: Int = 0,
+    val name: String,
+    val ageYears: Int?,
+    val heightCm: Double?,
+    val createdAtEpochMillis: Long,
+)
+
+@Entity(tableName = "weight_entries")
+data class WeightEntryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val weightKg: Double,
+    val recordedAtEpochMillis: Long,
+)

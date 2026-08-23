@@ -18,8 +18,10 @@ import kotlinx.coroutines.launch
         WorkoutExerciseEntity::class,
         WorkoutSetEntity::class,
         ActiveSessionEntity::class,
+        UserProfileEntity::class,
+        WeightEntryEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class RepVaultDatabase : RoomDatabase() {
@@ -27,6 +29,8 @@ abstract class RepVaultDatabase : RoomDatabase() {
     abstract fun routineDao(): RoutineDao
     abstract fun workoutDao(): WorkoutDao
     abstract fun activeSessionDao(): ActiveSessionDao
+    abstract fun profileDao(): ProfileDao
+    abstract fun weightDao(): WeightDao
 
     companion object {
         @Volatile

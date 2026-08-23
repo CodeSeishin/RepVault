@@ -3,16 +3,21 @@ package com.shadowhokageforge.repvault.data.repo
 import com.shadowhokageforge.repvault.data.local.ActiveSessionDao
 import com.shadowhokageforge.repvault.data.local.ActiveSessionEntity
 import com.shadowhokageforge.repvault.data.local.ExerciseDao
+import com.shadowhokageforge.repvault.data.local.ProfileDao
 import com.shadowhokageforge.repvault.data.local.RoutineDao
+import com.shadowhokageforge.repvault.data.local.WeightDao
 import com.shadowhokageforge.repvault.data.local.WorkoutDao
 import com.shadowhokageforge.repvault.data.local.toDomain
 import com.shadowhokageforge.repvault.data.local.toEntity
 import com.shadowhokageforge.repvault.data.local.toExerciseEntities
 import com.shadowhokageforge.repvault.domain.model.CompletedWorkout
 import com.shadowhokageforge.repvault.domain.model.Exercise
+import com.shadowhokageforge.repvault.domain.model.UserProfile
+import com.shadowhokageforge.repvault.domain.model.WeightEntry
 import com.shadowhokageforge.repvault.domain.model.WorkoutRoutine
 import com.shadowhokageforge.repvault.domain.repository.ActiveSessionRepository
 import com.shadowhokageforge.repvault.domain.repository.ExerciseRepository
+import com.shadowhokageforge.repvault.domain.repository.ProfileRepository
 import com.shadowhokageforge.repvault.domain.repository.RoutineRepository
 import com.shadowhokageforge.repvault.domain.repository.WorkoutRepository
 import kotlinx.coroutines.flow.Flow
@@ -23,6 +28,7 @@ class RoomExerciseRepository(private val dao: ExerciseDao) : ExerciseRepository 
     override fun observeAll(): Flow<List<Exercise>> = dao.observeAll().map { list -> list.map { it.toDomain() } }
     override suspend fun getById(id: Long): Exercise? = dao.getById(id)?.toDomain()
     override suspend fun addCustom(exercise: Exercise): Long = dao.insert(exercise.toEntity())
+    override suspend fun deleteCustom(id: Long) = dao.deleteCustom(id)
 }
 
 class RoomRoutineRepository(private val dao: RoutineDao) : RoutineRepository {
@@ -115,4 +121,19 @@ class RoomActiveSessionRepository(private val dao: ActiveSessionDao) : ActiveSes
     }
 
     override suspend fun load(): String? = dao.get()?.snapshotJson
+}
+
+class RoomProfileRepository(
+    private val profileDao: ProfileDao,
+    private val weightDao: WeightDao,
+) : ProfileRepository {
+    override fun observe(): Flow<UserProfile?> = profileDao.observe().map { it?.toDomain() }
+    override suspend fun get(): UserProfile? = profileDao.get()?.toDomain()
+    override suspend fun save(profile: UserProfile) = profileDao.upsert(profile.toEntity())
+
+    override fun observeWeightEntries(): Flow<List<WeightEntry>> =
+        weightDao.observeAll().map { list -> list.map { it.toDomain() } }
+
+    override suspend fun addWeightEntry(entry: WeightEntry): Long = weightDao.insert(entry.toEntity())
+    override suspend fun deleteWeightEntry(id: Long) = weightDao.delete(id)
 }

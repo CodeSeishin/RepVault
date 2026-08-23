@@ -37,6 +37,7 @@ import com.shadowhokageforge.repvault.ui.theme.RepVaultTheme
 fun WorkoutRoute(
     onStartWorkout: () -> Unit,
     onOpenRoutineEditor: (String?) -> Unit,
+    onOpenExerciseLibrary: () -> Unit,
 ) {
     val viewModel = appViewModel { it.workoutViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -47,6 +48,7 @@ fun WorkoutRoute(
         onNewRoutine = { viewModel.newRoutine(); onOpenRoutineEditor(null) },
         onEditRoutine = { id -> viewModel.editRoutine(id); onOpenRoutineEditor(id) },
         onDeleteRoutine = viewModel::deleteRoutine,
+        onOpenExerciseLibrary = onOpenExerciseLibrary,
     )
 }
 
@@ -58,6 +60,7 @@ fun WorkoutScreen(
     onNewRoutine: () -> Unit,
     onEditRoutine: (String) -> Unit,
     onDeleteRoutine: (String) -> Unit,
+    onOpenExerciseLibrary: () -> Unit,
 ) {
     val colors = RepVaultTheme.colors
     Column(modifier = Modifier.fillMaxSize().background(colors.appSurface)) {
@@ -69,6 +72,9 @@ fun WorkoutScreen(
         ) {
             item {
                 PrimaryButton(text = "Start Empty Workout", onClick = onStartEmpty, withGlow = true)
+            }
+            item {
+                AccentOutlineButton(text = "Exercises", onClick = onOpenExerciseLibrary)
             }
             item {
                 Column {

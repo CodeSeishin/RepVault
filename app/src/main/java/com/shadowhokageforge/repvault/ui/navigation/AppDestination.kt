@@ -24,5 +24,19 @@ data object FinishWorkout
 @Serializable
 data class ExercisePicker(val target: PickerTarget, val replaceIndex: Int = -1)
 
+/** [forPicker] gates whether creating an exercise pre-selects it in a picker (issue #1 - the
+ * Exercise Library opens this same screen but has no picker to hand a selection back to). */
 @Serializable
-data object NewExercise
+data class NewExercise(val forPicker: Boolean = true)
+
+@Serializable
+data object ExerciseLibrary
+
+@Serializable
+data class ExerciseDetail(val exerciseId: Long)
+
+@Serializable
+data object EditProfile
+
+@Serializable
+data object WeightHistory

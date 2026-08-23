@@ -7,6 +7,8 @@ import com.shadowhokageforge.repvault.domain.model.ExerciseType
 import com.shadowhokageforge.repvault.domain.model.MuscleGroup
 import com.shadowhokageforge.repvault.domain.model.RoutineExerciseConfig
 import com.shadowhokageforge.repvault.domain.model.SetStatus
+import com.shadowhokageforge.repvault.domain.model.UserProfile
+import com.shadowhokageforge.repvault.domain.model.WeightEntry
 import com.shadowhokageforge.repvault.domain.model.WorkoutExercise
 import com.shadowhokageforge.repvault.domain.model.WorkoutRoutine
 import com.shadowhokageforge.repvault.domain.model.WorkoutSet
@@ -137,4 +139,30 @@ fun CompletedWorkout.toEntity(): WorkoutEntity = WorkoutEntity(
     durationSeconds = durationSeconds,
     description = description,
     photoCaptionsJson = json.encodeToString(photoCaptions),
+)
+
+fun UserProfileEntity.toDomain(): UserProfile = UserProfile(
+    name = name,
+    ageYears = ageYears,
+    heightCm = heightCm,
+    createdAtEpochMillis = createdAtEpochMillis,
+)
+
+fun UserProfile.toEntity(): UserProfileEntity = UserProfileEntity(
+    name = name,
+    ageYears = ageYears,
+    heightCm = heightCm,
+    createdAtEpochMillis = createdAtEpochMillis,
+)
+
+fun WeightEntryEntity.toDomain(): WeightEntry = WeightEntry(
+    id = id,
+    weightKg = weightKg,
+    recordedAtEpochMillis = recordedAtEpochMillis,
+)
+
+fun WeightEntry.toEntity(): WeightEntryEntity = WeightEntryEntity(
+    id = id,
+    weightKg = weightKg,
+    recordedAtEpochMillis = recordedAtEpochMillis,
 )

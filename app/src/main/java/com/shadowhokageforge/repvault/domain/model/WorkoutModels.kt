@@ -134,3 +134,16 @@ data class UserPrefs(
 )
 
 enum class RootTab { HISTORY, WORKOUT, PROFILE }
+
+data class UserProfile(
+    val name: String,
+    val ageYears: Int? = null,
+    val heightCm: Double? = null,
+    val createdAtEpochMillis: Long,
+)
+
+data class WeightEntry(
+    val id: Long = 0,
+    val weightKg: Double,
+    val recordedAtEpochMillis: Long,
+)

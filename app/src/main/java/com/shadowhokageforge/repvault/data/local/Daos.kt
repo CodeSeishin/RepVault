@@ -19,6 +19,10 @@ interface ExerciseDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(entities: List<ExerciseEntity>)
+
+    /** The `isCustom = 1` predicate is the actual guard - seeded exercises can never match it. */
+    @Query("DELETE FROM exercises WHERE id = :id AND isCustom = 1")
+    suspend fun deleteCustom(id: Long)
 }
 
 @Dao
@@ -122,4 +126,28 @@ interface ActiveSessionDao {
 
     @Query("DELETE FROM active_session")
     suspend fun clear()
+}
+
+@Dao
+interface ProfileDao {
+    @Query("SELECT * FROM user_profile WHERE id = 0")
+    fun observe(): Flow<UserProfileEntity?>
+
+    @Query("SELECT * FROM user_profile WHERE id = 0")
+    suspend fun get(): UserProfileEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: UserProfileEntity)
+}
+
+@Dao
+interface WeightDao {
+    @Query("SELECT * FROM weight_entries ORDER BY recordedAtEpochMillis DESC")
+    fun observeAll(): Flow<List<WeightEntryEntity>>
+
+    @Insert
+    suspend fun insert(entity: WeightEntryEntity): Long
+
+    @Query("DELETE FROM weight_entries WHERE id = :id")
+    suspend fun delete(id: Long)
 }

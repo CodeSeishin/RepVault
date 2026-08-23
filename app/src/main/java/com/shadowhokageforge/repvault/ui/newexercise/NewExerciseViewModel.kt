@@ -23,6 +23,7 @@ data class NewExerciseUiState(
 }
 
 class NewExerciseViewModel(
+    private val forPicker: Boolean,
     private val exerciseRepository: ExerciseRepository,
     private val pendingPickerSelection: PendingPickerSelection,
 ) : ViewModel() {
@@ -67,11 +68,11 @@ class NewExerciseViewModel(
                 isCustom = true,
             ),
         )
-        pendingPickerSelection.set(id)
+        if (forPicker) pendingPickerSelection.set(id)
         _state.value = current.copy(name = "", primaryMuscles = emptySet(), secondaryMuscles = emptySet())
         return true
     }
 }
 
-fun AppContainer.newExerciseViewModel(): NewExerciseViewModel =
-    NewExerciseViewModel(exerciseRepository, pendingPickerSelection)
+fun AppContainer.newExerciseViewModel(forPicker: Boolean): NewExerciseViewModel =
+    NewExerciseViewModel(forPicker, exerciseRepository, pendingPickerSelection)

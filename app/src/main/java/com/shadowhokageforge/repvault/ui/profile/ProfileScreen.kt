@@ -33,11 +33,12 @@ import com.shadowhokageforge.repvault.ui.components.MetricCellData
 import com.shadowhokageforge.repvault.ui.components.RangeTabs
 import com.shadowhokageforge.repvault.ui.components.SegmentedControl
 import com.shadowhokageforge.repvault.ui.components.StickyHeader
+import com.shadowhokageforge.repvault.ui.components.TextAction
 import com.shadowhokageforge.repvault.ui.components.TrainingBarChart
 import com.shadowhokageforge.repvault.ui.theme.RepVaultTheme
 
 @Composable
-fun ProfileRoute() {
+fun ProfileRoute(onEditProfile: () -> Unit, onOpenWeightHistory: () -> Unit) {
     val viewModel = appViewModel { it.profileViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     ProfileScreen(
@@ -45,6 +46,8 @@ fun ProfileRoute() {
         onMetricChange = viewModel::setMetric,
         onRangeChange = viewModel::setRange,
         onSync = viewModel::sync,
+        onEditProfile = onEditProfile,
+        onOpenWeightHistory = onOpenWeightHistory,
     )
 }
 
@@ -54,10 +57,15 @@ fun ProfileScreen(
     onMetricChange: (ChartMetric) -> Unit,
     onRangeChange: (ChartRange) -> Unit,
     onSync: () -> Unit,
+    onEditProfile: () -> Unit,
+    onOpenWeightHistory: () -> Unit,
 ) {
     val colors = RepVaultTheme.colors
     Column(modifier = Modifier.fillMaxSize().background(colors.appSurface)) {
-        StickyHeader(title = "Profile")
+        StickyHeader(
+            title = "Profile",
+            trailing = { TextAction(text = "Edit", onClick = onEditProfile, emphasized = true) },
+        )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 26.dp),
@@ -65,11 +73,11 @@ fun ProfileScreen(
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    InitialsAvatar(initials = "AP", size = 62.dp)
+                    InitialsAvatar(initials = state.initials, size = 62.dp)
                     Column(modifier = Modifier.padding(start = 14.dp)) {
-                        Text(text = "Arun Prakash", style = RepVaultTheme.typography.profileName, color = colors.textPrimary)
+                        Text(text = state.name, style = RepVaultTheme.typography.profileName, color = colors.textPrimary)
                         Text(
-                            text = "@arun · SINCE MAR 2025",
+                            text = state.sinceLabel,
                             style = RepVaultTheme.typography.monoMeta,
                             color = colors.textMuted,
                             modifier = Modifier.padding(top = 3.dp),
@@ -135,8 +143,35 @@ fun ProfileScreen(
                 }
             }
             item {
+                BodyweightCard(
+                    weightLabel = state.currentWeightLabel,
+                    deltaLabel = state.weightDeltaLabel,
+                    onClick = onOpenWeightHistory,
+                )
+            }
+            item {
                 CloudSyncCard(state.syncState, onSync)
             }
+        }
+    }
+}
+
+@Composable
+private fun BodyweightCard(weightLabel: String, deltaLabel: String?, onClick: () -> Unit) {
+    val colors = RepVaultTheme.colors
+    DarkCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
+                Text(text = "Bodyweight", style = RepVaultTheme.typography.exerciseTitle.copy(fontSize = 14.5.sp), color = colors.textPrimary)
+                if (deltaLabel != null) {
+                    Text(text = "$deltaLabel since first log", style = RepVaultTheme.typography.monoMeta, color = colors.textMuted, modifier = Modifier.padding(top = 3.dp))
+                }
+            }
+            Text(text = weightLabel, style = RepVaultTheme.typography.monoMetricSm, color = colors.textPrimary)
         }
     }
 }

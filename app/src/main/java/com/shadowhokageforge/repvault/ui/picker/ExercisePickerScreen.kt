@@ -23,13 +23,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shadowhokageforge.repvault.di.appViewModel
 import com.shadowhokageforge.repvault.domain.model.PickerTarget
+import com.shadowhokageforge.repvault.ui.components.ExerciseRow
 import com.shadowhokageforge.repvault.ui.components.PrimaryButton
 import com.shadowhokageforge.repvault.ui.components.SearchField
 import com.shadowhokageforge.repvault.ui.components.SecondaryTopBar
@@ -43,6 +44,7 @@ fun ExercisePickerRoute(
     onCancel: () -> Unit,
     onConfirmed: () -> Unit,
     onCreateExercise: () -> Unit,
+    onExerciseInfo: (Long) -> Unit,
 ) {
     val viewModel = appViewModel { it.exercisePickerViewModel(target, replaceIndex) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -54,6 +56,7 @@ fun ExercisePickerRoute(
         onCancel = onCancel,
         onCreate = onCreateExercise,
         onConfirm = { scope.launch { viewModel.confirm(); onConfirmed() } },
+        onExerciseInfo = onExerciseInfo,
     )
 }
 
@@ -65,6 +68,7 @@ fun ExercisePickerScreen(
     onCancel: () -> Unit,
     onCreate: () -> Unit,
     onConfirm: () -> Unit,
+    onExerciseInfo: (Long) -> Unit,
 ) {
     val colors = RepVaultTheme.colors
     val hasSelection = state.rows.any { it.selected }
@@ -86,7 +90,7 @@ fun ExercisePickerScreen(
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 items(state.rows, key = { it.exercise.id }) { row ->
-                    PickerRow(row = row, onClick = { onToggle(row.exercise.id) })
+                    PickerRow(row = row, onClick = { onToggle(row.exercise.id) }, onInfoClick = { onExerciseInfo(row.exercise.id) })
                 }
             }
         }
@@ -110,59 +114,40 @@ fun ExercisePickerScreen(
 }
 
 @Composable
-private fun PickerRow(row: PickerRowData, onClick: () -> Unit) {
+private fun PickerRow(row: PickerRowData, onClick: () -> Unit, onInfoClick: () -> Unit) {
     val colors = RepVaultTheme.colors
     val selected = row.selected
-    val bg = if (selected) colors.accentTint else colors.cardSurface
-    val border = if (selected) colors.accentRing else colors.borderCard
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RepVaultTheme.shapes.previewPanel)
-            .background(bg)
-            .border(BorderStroke(1.dp, border), RepVaultTheme.shapes.previewPanel)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(RepVaultTheme.shapes.smallControl)
-                .background(colors.elevatedSurface),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(text = row.initials, style = RepVaultTheme.typography.monoValue.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = colors.textNeutral)
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = row.exercise.name,
-                style = RepVaultTheme.typography.pickerName,
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val muscleLabel = row.exercise.primaryMuscles.joinToString(", ") { it.label }.uppercase()
-            val muscleLine = if (row.exercise.isCustom) "CUSTOM · $muscleLabel" else muscleLabel
-            Text(
-                text = muscleLine,
-                style = RepVaultTheme.typography.monoLabel.copy(fontSize = androidx.compose.ui.unit.TextUnit(10.5f, androidx.compose.ui.unit.TextUnitType.Sp)),
-                color = colors.textMuted,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
-        Box(
-            modifier = Modifier
-                .size(22.dp)
-                .clip(CircleShape)
-                .background(if (selected) colors.accent else androidx.compose.ui.graphics.Color.Transparent)
-                .border(BorderStroke(1.5.dp, if (selected) colors.accent else colors.ringUnselected), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (selected) {
-                Text(text = "✓", style = RepVaultTheme.typography.buttonSmall, color = colors.appSurface)
+    ExerciseRow(
+        exercise = row.exercise,
+        initials = row.initials,
+        onClick = onClick,
+        selected = selected,
+        trailing = {
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .border(BorderStroke(1.5.dp, colors.accent), CircleShape)
+                        .semantics { contentDescription = "View ${row.exercise.name} stats" }
+                        .clickable(onClick = onInfoClick),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(text = "i", style = RepVaultTheme.typography.buttonSmall, color = colors.accent)
+                }
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(if (selected) colors.accent else androidx.compose.ui.graphics.Color.Transparent)
+                        .border(BorderStroke(1.5.dp, if (selected) colors.accent else colors.ringUnselected), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (selected) {
+                        Text(text = "✓", style = RepVaultTheme.typography.buttonSmall, color = colors.appSurface)
+                    }
+                }
             }
-        }
-    }
+        },
+    )
 }

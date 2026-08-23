@@ -38,6 +38,7 @@ class ActiveWorkoutStore(
     private val activeSessionRepository: ActiveSessionRepository,
     private val timeSource: TimeSource,
     private val scope: CoroutineScope,
+    private val restTimerStore: RestTimerStore? = null,
 ) {
     private val _session = MutableStateFlow<ActiveWorkoutSnapshot?>(null)
     val session: StateFlow<ActiveWorkoutSnapshot?> = _session.asStateFlow()
@@ -110,12 +111,18 @@ class ActiveWorkoutStore(
 
     fun cycleStatus(index: Int, setIndex: Int) = mutateSet(index, setIndex) { it.copy(status = it.status.next()) }
 
-    /** Refuses to mark an empty set complete - unmarking is always allowed. */
+    /** Refuses to mark an empty set complete - unmarking is always allowed. Completing a set
+     * auto-starts the rest timer for that exercise's configured duration (plan §3); un-completing
+     * does not start one. */
     fun toggleDone(index: Int, setIndex: Int) {
         val exercise = _session.value?.exercises?.getOrNull(index) ?: return
         val set = exercise.sets.getOrNull(setIndex) ?: return
         if (!set.completed && !set.isFilled(exercise.type)) return
+        val willComplete = !set.completed
         mutateSet(index, setIndex) { it.copy(completed = !it.completed) }
+        if (willComplete && exercise.restSeconds > 0) {
+            restTimerStore?.start(exercise.restSeconds)
+        }
     }
 
     fun cycleRest(index: Int) = mutateExercise(index) { ex ->

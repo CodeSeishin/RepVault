@@ -12,6 +12,8 @@ import com.shadowhokageforge.repvault.domain.model.WorkoutSet
 import com.shadowhokageforge.repvault.domain.repository.PreferencesRepository
 import com.shadowhokageforge.repvault.domain.repository.WorkoutRepository
 import com.shadowhokageforge.repvault.session.ActiveWorkoutStore
+import com.shadowhokageforge.repvault.session.RestTimerPhase
+import com.shadowhokageforge.repvault.session.RestTimerStore
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -28,6 +30,8 @@ data class ActiveWorkoutUiState(
     val exercises: List<WorkoutExercise> = emptyList(),
     /** Most recent prior sets performed for each exercise id, for the "previous" placeholder (issue #2). */
     val previousSetsByExerciseId: Map<Long, List<WorkoutSet>> = emptyMap(),
+    /** null when no rest is counting down - drives the header countdown pill (plan §3). */
+    val restTimerSecondsRemaining: Int? = null,
 ) {
     /** At least one completed set is required before a workout can be saved (issue #4). */
     val canFinish: Boolean get() = hasSession && completedSetCount > 0
@@ -40,6 +44,7 @@ class ActiveWorkoutViewModel(
     private val activeWorkoutStore: ActiveWorkoutStore,
     private val workoutRepository: WorkoutRepository,
     preferencesRepository: PreferencesRepository,
+    private val restTimerStore: RestTimerStore,
 ) : ViewModel() {
 
     val state: StateFlow<ActiveWorkoutUiState> = combine(
@@ -47,7 +52,8 @@ class ActiveWorkoutViewModel(
         activeWorkoutStore.elapsedSeconds,
         preferencesRepository.prefs,
         workoutRepository.observeHistory(),
-    ) { session, elapsed, prefs, history ->
+        restTimerStore.phase,
+    ) { session, elapsed, prefs, history, restPhase ->
         if (session == null) {
             ActiveWorkoutUiState(hasSession = false)
         } else {
@@ -67,6 +73,7 @@ class ActiveWorkoutViewModel(
                 unit = prefs.unit,
                 exercises = session.exercises,
                 previousSetsByExerciseId = previousByExerciseId,
+                restTimerSecondsRemaining = (restPhase as? RestTimerPhase.Running)?.remainingSeconds,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ActiveWorkoutUiState())
@@ -85,7 +92,9 @@ class ActiveWorkoutViewModel(
     fun clearIncompleteSets() = activeWorkoutStore.clearIncompleteSets()
 
     fun discard() = activeWorkoutStore.discard()
+
+    fun skipRestTimer() = restTimerStore.skip()
 }
 
 fun AppContainer.activeWorkoutViewModel(): ActiveWorkoutViewModel =
-    ActiveWorkoutViewModel(activeWorkoutStore, workoutRepository, preferencesRepository)
+    ActiveWorkoutViewModel(activeWorkoutStore, workoutRepository, preferencesRepository, restTimerStore)

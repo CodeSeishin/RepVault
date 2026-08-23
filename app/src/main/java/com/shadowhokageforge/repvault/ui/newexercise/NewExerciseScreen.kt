@@ -35,8 +35,8 @@ import com.shadowhokageforge.repvault.ui.theme.RepVaultTheme
 import kotlinx.coroutines.launch
 
 @Composable
-fun NewExerciseRoute(onBack: () -> Unit, onCreated: () -> Unit) {
-    val viewModel = appViewModel { it.newExerciseViewModel() }
+fun NewExerciseRoute(forPicker: Boolean, onBack: () -> Unit, onCreated: () -> Unit) {
+    val viewModel = appViewModel { it.newExerciseViewModel(forPicker) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     NewExerciseScreen(

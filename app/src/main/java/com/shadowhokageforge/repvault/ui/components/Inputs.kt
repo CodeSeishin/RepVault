@@ -31,6 +31,8 @@ fun SetValueField(
     highlighted: Boolean = false,
     keyboardType: KeyboardType = KeyboardType.Decimal,
     textColor: androidx.compose.ui.graphics.Color = RepVaultTheme.colors.textPrimary,
+    /** Gates each keystroke - a rejected edit simply doesn't apply (issue #4b). */
+    accept: ((String) -> Boolean)? = null,
 ) {
     val colors = RepVaultTheme.colors
     val bg = if (highlighted) colors.accentTintStrong else colors.inputSurface
@@ -44,7 +46,7 @@ fun SetValueField(
     ) {
         BasicTextField(
             value = value,
-            onValueChange = onValueChange,
+            onValueChange = { new -> if (accept == null || accept(new)) onValueChange(new) },
             singleLine = true,
             textStyle = RepVaultTheme.typography.monoValue.copy(color = textColor, textAlign = TextAlign.Center),
             cursorBrush = SolidColor(colors.accent),

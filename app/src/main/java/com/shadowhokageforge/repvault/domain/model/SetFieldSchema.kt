@@ -52,3 +52,16 @@ fun ExerciseType.fieldSchema(
     val rangeApplies = repRangeEnabled && supportsRepRange() && repRangeMin.isNotBlank() && repRangeMax.isNotBlank()
     return if (rangeApplies) base.copy(placeholderB = "$repRangeMin-$repRangeMax") else base
 }
+
+/**
+ * Compact "value×value" label for the PREVIOUS column (issue #4a) - terser than Workout Detail's
+ * labels since it must fit two lines inside a 34dp row. Null when this set recorded no data.
+ */
+fun WorkoutSet.previousPrimaryLabel(type: ExerciseType, unit: WeightUnit): String? {
+    if (valueA.isBlank() && valueB.isBlank()) return null
+    return when (type) {
+        ExerciseType.WEIGHTS, ExerciseType.WEIGHT_DISTANCE -> "${UnitConverter.weightValueLabel(valueA, unit)}×$valueB"
+        ExerciseType.BODYWEIGHT, ExerciseType.DURATION -> valueB
+        ExerciseType.DISTANCE -> "$valueA ${UnitConverter.distanceLabel(unit).lowercase()} · $valueB"
+    }
+}

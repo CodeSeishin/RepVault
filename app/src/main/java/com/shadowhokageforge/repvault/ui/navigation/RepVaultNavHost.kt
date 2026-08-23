@@ -8,12 +8,16 @@ import androidx.navigation.toRoute
 import com.shadowhokageforge.repvault.domain.model.RootTab
 import com.shadowhokageforge.repvault.ui.active.ActiveWorkoutRoute
 import com.shadowhokageforge.repvault.ui.detail.WorkoutDetailRoute
+import com.shadowhokageforge.repvault.ui.editprofile.EditProfileRoute
 import com.shadowhokageforge.repvault.ui.editworkout.EditWorkoutRoute
+import com.shadowhokageforge.repvault.ui.exercisedetail.ExerciseDetailRoute
 import com.shadowhokageforge.repvault.ui.finish.FinishWorkoutRoute
+import com.shadowhokageforge.repvault.ui.library.ExerciseLibraryRoute
 import com.shadowhokageforge.repvault.ui.newexercise.NewExerciseRoute
 import com.shadowhokageforge.repvault.ui.picker.ExercisePickerRoute
 import com.shadowhokageforge.repvault.ui.root.RootRoute
 import com.shadowhokageforge.repvault.ui.routine.RoutineEditorRoute
+import com.shadowhokageforge.repvault.ui.weighthistory.WeightHistoryRoute
 
 @Composable
 fun RepVaultNavHost(
@@ -29,6 +33,9 @@ fun RepVaultNavHost(
                 onWorkoutClick = { id -> navController.navigate(WorkoutDetail(id)) },
                 onStartWorkout = { navController.navigate(ActiveWorkout) },
                 onOpenRoutineEditor = { routineId -> navController.navigate(RoutineEditor(routineId)) },
+                onOpenExerciseLibrary = { navController.navigate(ExerciseLibrary) },
+                onEditProfile = { navController.navigate(EditProfile) },
+                onOpenWeightHistory = { navController.navigate(WeightHistory) },
             )
         }
         composable<WorkoutDetail> { entry ->
@@ -98,14 +105,40 @@ fun RepVaultNavHost(
                 replaceIndex = args.replaceIndex,
                 onCancel = { navController.popBackStack() },
                 onConfirmed = { navController.popBackStack() },
-                onCreateExercise = { navController.navigate(NewExercise) },
+                onCreateExercise = { navController.navigate(NewExercise(forPicker = true)) },
+                onExerciseInfo = { exerciseId -> navController.navigate(ExerciseDetail(exerciseId)) },
             )
         }
-        composable<NewExercise> {
+        composable<NewExercise> { entry ->
+            val args = entry.toRoute<NewExercise>()
             NewExerciseRoute(
+                forPicker = args.forPicker,
                 onBack = { navController.popBackStack() },
                 onCreated = { navController.popBackStack() },
             )
+        }
+        composable<ExerciseLibrary> {
+            ExerciseLibraryRoute(
+                onBack = { navController.popBackStack() },
+                onCreateExercise = { navController.navigate(NewExercise(forPicker = false)) },
+                onExerciseInfo = { exerciseId -> navController.navigate(ExerciseDetail(exerciseId)) },
+            )
+        }
+        composable<ExerciseDetail> { entry ->
+            val args = entry.toRoute<ExerciseDetail>()
+            ExerciseDetailRoute(
+                exerciseId = args.exerciseId,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<EditProfile> {
+            EditProfileRoute(
+                onDone = { navController.popBackStack() },
+                onCancel = { navController.popBackStack() },
+            )
+        }
+        composable<WeightHistory> {
+            WeightHistoryRoute(onBack = { navController.popBackStack() })
         }
     }
 }

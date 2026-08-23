@@ -1,6 +1,12 @@
 package com.shadowhokageforge.repvault.ui.active
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,18 +16,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shadowhokageforge.repvault.core.format.Formatters
 import com.shadowhokageforge.repvault.di.appViewModel
 import com.shadowhokageforge.repvault.ui.components.DarkCard
 import com.shadowhokageforge.repvault.ui.components.DestructiveOutlineButton
@@ -45,6 +59,18 @@ fun ActiveWorkoutRoute(
     val viewModel = appViewModel { it.activeWorkoutViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showIncompleteSetsDialog by remember { mutableStateOf(false) }
+
+    // Requested lazily on first rest-timer start, never at launch - if denied, the in-app
+    // countdown and bell still work, only the background notification is lost (plan §3).
+    val context = LocalContext.current
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(state.restTimerSecondsRemaining != null) {
+        if (state.restTimerSecondsRemaining != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            if (!granted) notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     if (!state.hasSession) return
     ActiveWorkoutScreen(
         state = state,
@@ -63,6 +89,7 @@ fun ActiveWorkoutRoute(
         onCycleStatus = viewModel::cycleStatus,
         onToggleDone = viewModel::toggleDone,
         onCycleRest = viewModel::cycleRest,
+        onSkipRestTimer = viewModel::skipRestTimer,
     )
     if (showIncompleteSetsDialog) {
         IncompleteSetsDialog(
@@ -116,6 +143,7 @@ fun ActiveWorkoutScreen(
     onCycleStatus: (Int, Int) -> Unit,
     onToggleDone: (Int, Int) -> Unit,
     onCycleRest: (Int) -> Unit,
+    onSkipRestTimer: () -> Unit,
 ) {
     val colors = RepVaultTheme.colors
     Column(modifier = Modifier.fillMaxSize().background(colors.appSurface)) {
@@ -133,6 +161,9 @@ fun ActiveWorkoutScreen(
                         color = colors.accent,
                         modifier = Modifier.padding(top = 1.dp),
                     )
+                }
+                if (state.restTimerSecondsRemaining != null) {
+                    RestTimerPill(secondsRemaining = state.restTimerSecondsRemaining, onSkip = onSkipRestTimer)
                 }
                 PrimaryButton(
                     text = "Finish",
@@ -195,5 +226,24 @@ fun ActiveWorkoutScreen(
                 DestructiveOutlineButton(text = "Discard Workout", onClick = onDiscard)
             }
         }
+    }
+}
+
+@Composable
+private fun RestTimerPill(secondsRemaining: Int, onSkip: () -> Unit) {
+    val colors = RepVaultTheme.colors
+    val label = Formatters.timerLabel(secondsRemaining.toLong())
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.accentTintStrong)
+            .clickable(onClick = onSkip)
+            .semantics { contentDescription = "Rest timer, $label remaining, tap to skip" }
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+    ) {
+        Text(text = "Resting", style = RepVaultTheme.typography.monoLabel, color = colors.accentLight)
+        Text(text = label, style = RepVaultTheme.typography.monoValue, color = colors.accentLight)
     }
 }

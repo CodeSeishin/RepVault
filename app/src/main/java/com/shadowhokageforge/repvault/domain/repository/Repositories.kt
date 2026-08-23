@@ -6,6 +6,8 @@ import com.shadowhokageforge.repvault.domain.model.Exercise
 import com.shadowhokageforge.repvault.domain.model.RootTab
 import com.shadowhokageforge.repvault.domain.model.SyncState
 import com.shadowhokageforge.repvault.domain.model.UserPrefs
+import com.shadowhokageforge.repvault.domain.model.UserProfile
+import com.shadowhokageforge.repvault.domain.model.WeightEntry
 import com.shadowhokageforge.repvault.domain.model.WorkoutRoutine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +17,8 @@ interface ExerciseRepository {
     suspend fun getById(id: Long): Exercise?
     /** Returns the new exercise's id. */
     suspend fun addCustom(exercise: Exercise): Long
+    /** No-ops for a seeded exercise - the DAO's own SQL predicate is the guard, not this call site. */
+    suspend fun deleteCustom(id: Long)
 }
 
 interface RoutineRepository {
@@ -55,4 +59,15 @@ interface PreferencesRepository {
 interface SyncRepository {
     val state: StateFlow<SyncState>
     suspend fun sync()
+}
+
+/** Single local profile row; onboarding gates on [observe] returning non-null (plan §2). */
+interface ProfileRepository {
+    fun observe(): Flow<UserProfile?>
+    suspend fun get(): UserProfile?
+    suspend fun save(profile: UserProfile)
+
+    fun observeWeightEntries(): Flow<List<WeightEntry>>
+    suspend fun addWeightEntry(entry: WeightEntry): Long
+    suspend fun deleteWeightEntry(id: Long)
 }

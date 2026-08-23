@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,10 +30,12 @@ import com.shadowhokageforge.repvault.domain.calc.RpeLevel
 import com.shadowhokageforge.repvault.domain.calc.RpeLevelCalculator
 import com.shadowhokageforge.repvault.domain.model.ExerciseType
 import com.shadowhokageforge.repvault.domain.model.RPE_PLACEHOLDER
+import com.shadowhokageforge.repvault.domain.model.SetInputRules
 import com.shadowhokageforge.repvault.domain.model.SetStatus
 import com.shadowhokageforge.repvault.domain.model.WorkoutSet
 import com.shadowhokageforge.repvault.domain.model.fieldSchema
 import com.shadowhokageforge.repvault.domain.model.isFilled
+import com.shadowhokageforge.repvault.domain.model.previousPrimaryLabel
 import com.shadowhokageforge.repvault.domain.model.supportsRepRange
 import com.shadowhokageforge.repvault.ui.theme.RepVaultTheme
 
@@ -74,6 +77,13 @@ fun ExerciseSetTable(
     val lastColumnWidth = if (mode == SetTableMode.EDITOR) 30.dp else 32.dp
     val columnGap = if (mode == SetTableMode.EDITOR) 7.dp else 6.dp
     val canToggleRepRange = mode == SetTableMode.EDITOR && onToggleRepRange != null && type.supportsRepRange()
+    val showPrevious = mode == SetTableMode.ACTIVE
+    val previousColumnWidth = 62.dp
+    // ACTIVE mode's boxes are content-sized (issue #4b) so PREVIOUS has room; EDITOR mode keeps
+    // the original equal-thirds layout since it has no PREVIOUS column competing for space.
+    val valueAWidth = if (mode == SetTableMode.ACTIVE) 52.dp else null
+    val valueBWidth = if (mode == SetTableMode.ACTIVE) 40.dp else null
+    val rpeWidth = if (mode == SetTableMode.ACTIVE) 44.dp else null
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -82,39 +92,52 @@ fun ExerciseSetTable(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(text = "SET", style = RepVaultTheme.typography.monoTableHeader, color = colors.textVeryDim, modifier = Modifier.width(38.dp))
-            Text(text = schema.labelA, style = RepVaultTheme.typography.monoTableHeader, color = colors.textVeryDim, modifier = Modifier.weight(1f))
+            if (showPrevious) {
+                Text(text = "PREVIOUS", style = RepVaultTheme.typography.monoTableHeader, color = colors.textVeryDim, modifier = Modifier.width(previousColumnWidth))
+            }
+            Text(
+                text = schema.labelA,
+                style = RepVaultTheme.typography.monoTableHeader,
+                color = colors.textVeryDim,
+                modifier = if (valueAWidth != null) Modifier.width(valueAWidth) else Modifier.weight(1f),
+            )
+            val labelBModifier = if (valueBWidth != null) Modifier.width(valueBWidth) else Modifier.weight(1f)
             if (canToggleRepRange) {
                 Text(
                     text = "${schema.labelB} ▾",
                     style = RepVaultTheme.typography.monoTableHeader,
                     color = colors.accent,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(onClick = onToggleRepRange!!),
+                    modifier = labelBModifier.clickable(onClick = onToggleRepRange!!),
                 )
             } else {
-                Text(text = schema.labelB, style = RepVaultTheme.typography.monoTableHeader, color = colors.textVeryDim, modifier = Modifier.weight(1f))
+                Text(text = schema.labelB, style = RepVaultTheme.typography.monoTableHeader, color = colors.textVeryDim, modifier = labelBModifier)
             }
             if (showRpe) {
-                Text(text = "RPE", style = RepVaultTheme.typography.monoTableHeader, color = colors.textVeryDim, modifier = Modifier.weight(1f))
+                Text(
+                    text = "RPE",
+                    style = RepVaultTheme.typography.monoTableHeader,
+                    color = colors.textVeryDim,
+                    modifier = if (rpeWidth != null) Modifier.width(rpeWidth) else Modifier.weight(1f),
+                )
             }
             Box(modifier = Modifier.width(lastColumnWidth))
         }
 
         val rangeEditable = mode == SetTableMode.EDITOR && repRangeEnabled && type.supportsRepRange() && onSetRepRange != null
+        // Weight/reps validation only makes sense for types whose labelB is actually "REPS";
+        // DURATION/DISTANCE fields hold time/distance strings, not counts (issue #4b).
+        val weightAccept: ((String) -> Boolean)? =
+            if (type == ExerciseType.WEIGHTS || type == ExerciseType.WEIGHT_DISTANCE) SetInputRules::acceptWeight else null
+        val repsAccept: ((String) -> Boolean)? =
+            if (type == ExerciseType.WEIGHTS || type == ExerciseType.BODYWEIGHT) SetInputRules::acceptReps else null
 
         var normalCounter = 0
         sets.forEachIndexed { index, set ->
             val normalNumber = if (set.status == SetStatus.NORMAL) ++normalCounter else normalCounter + 1
             val prev = previousSets?.getOrNull(index)
+            val prevLine1 = prev?.previousPrimaryLabel(type, unit)
             val rangeShown = repRangeEnabled && type.supportsRepRange() && set.repRangeMin.isNotBlank() && set.repRangeMax.isNotBlank()
-            val placeholderA = prev?.valueA?.takeIf { mode == SetTableMode.ACTIVE && it.isNotBlank() } ?: schema.placeholderA
-            val placeholderB = if (rangeShown) {
-                "${set.repRangeMin}-${set.repRangeMax}"
-            } else {
-                prev?.valueB?.takeIf { mode == SetTableMode.ACTIVE && it.isNotBlank() } ?: schema.placeholderB
-            }
-            val placeholderRpe = prev?.rpe?.takeIf { mode == SetTableMode.ACTIVE && it.isNotBlank() } ?: RPE_PLACEHOLDER
+            val placeholderB = if (rangeShown) "${set.repRangeMin}-${set.repRangeMax}" else schema.placeholderB
             val rowContent: @Composable () -> Unit = {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = if (mode == SetTableMode.EDITOR) 7.dp else 6.dp),
@@ -127,14 +150,25 @@ fun ExerciseSetTable(
                     onClick = { onCycleStatus(index) },
                     modifier = Modifier.width(38.dp),
                 )
+                if (showPrevious) {
+                    PreviousCell(
+                        line1 = prevLine1,
+                        rpe = prev?.rpe,
+                        onClick = if (prevLine1 != null) {
+                            { onFieldChange(index, prev?.valueA, prev?.valueB, prev?.rpe) }
+                        } else null,
+                        modifier = Modifier.width(previousColumnWidth),
+                    )
+                }
                 val highlighted = mode == SetTableMode.ACTIVE && set.completed
                 SetValueField(
                     value = set.valueA,
                     onValueChange = { onFieldChange(index, it, null, null) },
-                    placeholder = placeholderA,
+                    placeholder = schema.placeholderA,
                     highlighted = highlighted,
                     keyboardType = keyboardTypeA(type),
-                    modifier = Modifier.weight(1f),
+                    accept = weightAccept,
+                    modifier = if (valueAWidth != null) Modifier.width(valueAWidth) else Modifier.weight(1f),
                 )
                 if (rangeEditable) {
                     Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -161,7 +195,8 @@ fun ExerciseSetTable(
                         placeholder = placeholderB,
                         highlighted = highlighted,
                         keyboardType = keyboardTypeB(type),
-                        modifier = Modifier.weight(1f),
+                        accept = repsAccept,
+                        modifier = if (valueBWidth != null) Modifier.width(valueBWidth) else Modifier.weight(1f),
                     )
                 }
                 if (showRpe) {
@@ -174,11 +209,12 @@ fun ExerciseSetTable(
                     SetValueField(
                         value = set.rpe,
                         onValueChange = { onFieldChange(index, null, null, it) },
-                        placeholder = placeholderRpe,
+                        placeholder = RPE_PLACEHOLDER,
                         highlighted = highlighted,
                         keyboardType = KeyboardType.Decimal,
                         textColor = rpeColor,
-                        modifier = Modifier.weight(1f),
+                        accept = SetInputRules::acceptRpe,
+                        modifier = if (rpeWidth != null) Modifier.width(rpeWidth) else Modifier.weight(1f),
                     )
                 }
                 Box(modifier = Modifier.width(lastColumnWidth)) {
@@ -204,6 +240,32 @@ fun ExerciseSetTable(
                 }
             } else {
                 rowContent()
+            }
+        }
+    }
+}
+
+/**
+ * Two-line "PREVIOUS" cell (issue #4a): `weight×reps` over `@rpe`. Line 2 is omitted when the
+ * prior set had no RPE, so line 1 centres alone. Tapping a populated cell fills the row from it.
+ */
+@Composable
+private fun PreviousCell(line1: String?, rpe: String?, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+    val colors = RepVaultTheme.colors
+    Column(
+        modifier = modifier
+            .height(34.dp)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .semantics { contentDescription = if (line1 != null) "Previous: $line1" + (rpe?.let { " at RPE $it" } ?: "") else "No previous data" },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        if (line1 == null) {
+            Text(text = "—", style = RepVaultTheme.typography.monoChartLabel, color = colors.textVeryDim)
+        } else {
+            Text(text = line1, style = RepVaultTheme.typography.monoChartLabel, color = colors.textTertiary)
+            if (!rpe.isNullOrBlank()) {
+                Text(text = "@$rpe", style = RepVaultTheme.typography.monoChartLabel, color = colors.textVeryDim)
             }
         }
     }
